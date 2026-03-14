@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Compress & Compare - Image Compression Tool</title>
+    <link rel="stylesheet" href="styles-pro.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <h1>🖼️ Compress & Compare</h1>
+            <p class="subtitle">Interactive Image Compression Demonstration</p>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container">
+        
+        <!-- Upload Section -->
+        <section class="upload-section">
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-content">
+                    <svg class="upload-icon" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    <h2>Drop your image here</h2>
+                    <p>or click to browse</p>
+                    <p class="file-info">Supports: JPG, PNG, WebP (Max 50MB)</p>
+                </div>
+                <input type="file" id="fileInput" accept="image/*" hidden>
+            </div>
+        </section>
+
+        <!-- Image Display & Comparison Section -->
+        <section class="comparison-section" id="comparisonSection" style="display: none;">
+            
+            <!-- Control Panel -->
+            <div class="control-panel">
+                <div class="mode-toggle">
+                    <button class="mode-btn active" id="compressMode">Compress</button>
+                    <button class="mode-btn" id="decompressMode">Decompress</button>
+                </div>
+                
+                <h3 id="modeTitle">Compression Settings</h3>
+                
+                <div class="control-group" id="compressionControls">
+                    <label for="compressionType">Compression Type:</label>
+                    <select id="compressionType">
+                        <option value="jpeg">JPEG Quality</option>
+                        <option value="webp">WebP</option>
+                        <option value="avif">AVIF (Next-Gen)</option>
+                        <option value="progressive">Progressive JPEG</option>
+                        <option value="chroma">Chroma Subsampling</option>
+                        <option value="quantize">Color Quantization</option>
+                        <option value="grayscale">Grayscale Compression</option>
+                        <option value="dithering">Floyd-Steinberg Dithering</option>
+                        <option value="rle">Run-Length Encoding</option>
+                        <option value="kmeans">K-means Clustering</option>
+                        <option value="resize">Resize & Compress</option>
+                    </select>
+                </div>
+                
+                <div class="control-group" id="decompressionControls" style="display: none;">
+                    <label for="decompressionType">Decompression Type:</label>
+                    <select id="decompressionType">
+                        <option value="auto">Auto-Detect</option>
+                        <option value="rle">RLE Decompress</option>
+                        <option value="kmeans">K-means Decompress</option>
+                        <option value="quantize">Dequantize Colors</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label>Quick Presets:</label>
+                    <div class="preset-buttons">
+                        <button class="btn-preset" onclick="applyPreset('web')">Web</button>
+                        <button class="btn-preset" onclick="applyPreset('thumbnail')">Thumbnail</button>
+                        <button class="btn-preset" onclick="applyPreset('highQuality')">High Quality</button>
+                        <button class="btn-preset" onclick="applyPreset('lowSize')">Low Size</button>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label for="qualitySlider">Quality: <span id="qualityValue">80</span>%</label>
+                    <input type="range" id="qualitySlider" min="1" max="100" value="80">
+                </div>
+
+                <div class="control-group" id="resizeControls" style="display: none;">
+                    <label for="resizePercent">Resize: <span id="resizeValue">100</span>%</label>
+                    <input type="range" id="resizePercent" min="10" max="100" value="100">
+                </div>
+
+                <button class="btn btn-primary" id="compressBtn">Apply Compression</button>
+                <button class="btn btn-primary" id="decompressBtn" style="display: none;">Apply Decompression</button>
+                <button class="btn btn-secondary" id="resetBtn">Upload New Image</button>
+                <div class="advanced-controls" style="margin-top: 1rem;">
+                    <button class="btn-small" onclick="undo()" title="Undo last compression">↶ Undo</button>
+                    <button class="btn-small" onclick="redo()" title="Redo">↷ Redo</button>
+                    <button class="btn-small" onclick="retryLastOperation()" title="Retry last operation">🔄 Retry</button>
+                    <button class="btn-small" onclick="cancelOperation()" title="Cancel current operation">✖ Cancel</button>
+                </div>
+            </div>
+
+            <!-- Image Comparison -->
+            <div class="image-comparison">
+                <div class="image-panel">
+                    <div class="panel-header">
+                        <h4>Original Image</h4>
+                        <div class="image-stats">
+                            <span id="originalSize">Size: --</span>
+                            <span id="originalDimensions">Dimensions: --</span>
+                        </div>
+                    </div>
+                    <div class="image-container">
+                        <canvas id="originalCanvas"></canvas>
+                    </div>
+                </div>
+
+                <div class="image-panel">
+                    <div class="panel-header">
+                        <h4 id="processedTitle">Compressed Image</h4>
+                        <div class="image-stats">
+                            <span id="compressedSize">Size: --</span>
+                            <span id="compressedDimensions">Dimensions: --</span>
+                        </div>
+                    </div>
+                    <div class="image-container">
+                        <canvas id="compressedCanvas"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Metrics Section -->
+            <div class="metrics-section">
+                <h3 id="metricsTitle">Compression Metrics</h3>
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-label">File Size Reduction</div>
+                        <div class="metric-value" id="sizeReduction">--%</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Compression Ratio</div>
+                        <div class="metric-value" id="compressionRatio">--:1</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Original Size</div>
+                        <div class="metric-value" id="originalSizeMetric">-- KB</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Compressed Size</div>
+                        <div class="metric-value" id="compressedSizeMetric">-- KB</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Processing Time</div>
+                        <div class="metric-value" id="processingTime">-- ms</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">PSNR Quality</div>
+                        <div class="metric-value" id="psnr">-- dB</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Bits Per Pixel</div>
+                        <div class="metric-value" id="bitsPerPixel">-- bpp</div>
+                    </div>
+                    <div class="metric-card" id="recoveryCard" style="display: none;">
+                        <div class="metric-label">Recovery Rate</div>
+                        <div class="metric-value" id="recoveryRate">--%</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Download Section -->
+            <div class="download-section">
+                <button class="btn btn-success" id="downloadBtn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    Download Compressed Image
+                </button>
+                <button class="btn btn-info" onclick="toggleZoom()">
+                    🔍 Toggle Zoom (2x)
+                </button>
+                <button class="btn btn-info" onclick="exportReport()">
+                    📊 Export Report
+                </button>
+                <button class="btn btn-info" onclick="viewAnalytics()">
+                    📈 View Analytics
+                </button>
+                <button class="btn btn-info" onclick="viewComparisonHistory()">
+                    📜 History
+                </button>
+            </div>
+
+        </section>
+
+        <!-- Information Section -->
+        <section class="info-section">
+            <h3>About Compression Techniques</h3>
+            <div class="info-grid">
+                <div class="info-card">
+                    <h4>JPEG Quality</h4>
+                    <p>Lossy compression that reduces file size by removing image details. Lower quality = smaller file but more artifacts.</p>
+                </div>
+                <div class="info-card">
+                    <h4>WebP</h4>
+                    <p>Modern format providing superior compression. Can be both lossy and lossless with better quality-to-size ratios.</p>
+                </div>
+                <div class="info-card">
+                    <h4>Color Quantization</h4>
+                    <p>Reduces the number of colors used in an image, decreasing file size while maintaining visual appearance.</p>
+                </div>
+                <div class="info-card">
+                    <h4>Grayscale</h4>
+                    <p>Converts image to grayscale using luminance formula, reducing color data by 66% while preserving brightness.</p>
+                </div>
+                <div class="info-card">
+                    <h4>Floyd-Steinberg Dithering</h4>
+                    <p>Error diffusion algorithm that creates illusion of color depth with limited palette using spatial dithering.</p>
+                </div>
+                <div class="info-card">
+                    <h4>Resize & Compress</h4>
+                    <p>Reduces image dimensions along with compression, ideal for web thumbnails and mobile displays.</p>
+                </div>
+                <div class="info-card">
+                    <h4>Run-Length Encoding</h4>
+                    <p>Compresses consecutive identical pixels into count-value pairs, effective for images with large uniform areas.</p>
+                </div>
+                <div class="info-card">
+                    <h4>K-means Clustering</h4>
+                    <p>Advanced color reduction using machine learning to find optimal color palette while preserving image quality.</p>
+                </div>
+                <div class="info-card">
+                    <h4>AVIF Format</h4>
+                    <p>Next-generation image format with superior compression efficiency. Better than WebP with smaller file sizes.</p>
+                </div>
+                <div class="info-card">
+                    <h4>Progressive JPEG</h4>
+                    <p>Multi-pass encoding that loads images gradually from low to high quality, improving perceived load times.</p>
+                </div>
+                <div class="info-card">
+                    <h4>Chroma Subsampling</h4>
+                    <p>4:2:0 subsampling reduces color information while preserving luminance, exploiting human vision characteristics.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Batch Processing Section -->
+        <section class="info-section">
+            <h3>Batch Processing</h3>
+            <p style="text-align: center; margin-bottom: 1rem;">Drop multiple images below to process them all at once</p>
+            <div class="batch-upload-area" id="batchUploadArea" ondrop="handleBatchDrop(event)" ondragover="event.preventDefault()">
+                <p>📁 Drop multiple images here for batch processing</p>
+                <input type="file" id="batchFileInput" accept="image/*" multiple hidden>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <p>Image Compression Project © 2024 | Educational Tool for Understanding Compression Techniques</p>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="script.js"></script>
+</body>
+</html>
