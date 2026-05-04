@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Compress & Compare - Image Compression Tool</title>
+    <meta name="description" content="Interactive image and 3D compression tool supporting JPEG, WebP, AVIF, OBJ, STL, PLY formats.">
+    <title>Compress & Compare - Image & 3D Compression Tool</title>
     <link rel="stylesheet" href="styles-pro.css">
 </head>
 <body>
@@ -11,7 +12,7 @@
     <header class="header">
         <div class="container">
             <h1>🖼️ Compress & Compare</h1>
-            <p class="subtitle">Interactive Image Compression Demonstration</p>
+            <p class="subtitle">Interactive Image & 3D Compression Tool</p>
         </div>
     </header>
 
@@ -27,11 +28,11 @@
                         <polyline points="17 8 12 3 7 8"></polyline>
                         <line x1="12" y1="3" x2="12" y2="15"></line>
                     </svg>
-                    <h2>Drop your image here</h2>
+                    <h2>Drop your file here</h2>
                     <p>or click to browse</p>
-                    <p class="file-info">Supports: JPG, PNG, WebP (Max 50MB)</p>
+                    <p class="file-info">Images: JPG, PNG, WebP &nbsp;|&nbsp; 3D: OBJ, STL, PLY (Max 50MB)</p>
                 </div>
-                <input type="file" id="fileInput" accept="image/*" hidden>
+                <input type="file" id="fileInput" accept="image/*,.obj,.stl,.ply" hidden>
             </div>
         </section>
 
@@ -43,6 +44,7 @@
                 <div class="mode-toggle">
                     <button class="mode-btn active" id="compressMode">Compress</button>
                     <button class="mode-btn" id="decompressMode">Decompress</button>
+                    <button class="mode-btn" id="threedMode">3D</button>
                 </div>
                 
                 <h3 id="modeTitle">Compression Settings</h3>
@@ -74,6 +76,31 @@
                     </select>
                 </div>
 
+                <div class="control-group" id="threedControls" style="display: none;">
+                    <label for="threedType">3D Compression Type:</label>
+                    <select id="threedType">
+                        <option value="mesh">Mesh Simplification (OBJ/STL/PLY)</option>
+                        <option value="pointcloud">Point Cloud Decimation (PLY)</option>
+                        <option value="depthmap">Depth Map (PNG/EXR)</option>
+                    </select>
+                </div>
+
+                <div class="control-group" id="threedStrengthGroup" style="display: none;">
+                    <label>Reduction Strength: <span id="threedStrengthValue">50</span>%</label>
+                    <input type="range" id="threedStrength" min="10" max="90" value="50">
+                </div>
+
+                <!-- PHASE 1: 3D Compression Presets -->
+                <div class="control-group" id="threed3DPresetsGroup" style="display: none;">
+                    <label>3D Compression Presets:</label>
+                    <div class="preset-buttons">
+                        <button class="btn-preset" onclick="apply3DPreset('web')">📱 Web</button>
+                        <button class="btn-preset" onclick="apply3DPreset('mobile')">📲 Mobile</button>
+                        <button class="btn-preset" onclick="apply3DPreset('highQuality')">⭐ High Quality</button>
+                        <button class="btn-preset" onclick="apply3DPreset('thumbnail')">📷 Thumbnail</button>
+                    </div>
+                </div>
+
                 <div class="control-group">
                     <label>Quick Presets:</label>
                     <div class="preset-buttons">
@@ -96,7 +123,8 @@
 
                 <button class="btn btn-primary" id="compressBtn">Apply Compression</button>
                 <button class="btn btn-primary" id="decompressBtn" style="display: none;">Apply Decompression</button>
-                <button class="btn btn-secondary" id="resetBtn">Upload New Image</button>
+                <button class="btn btn-primary" id="threedBtn" style="display: none;">Apply 3D Compression</button>
+                <button class="btn btn-secondary" id="resetBtn">Upload New File</button>
                 <div class="advanced-controls" style="margin-top: 1rem;">
                     <button class="btn-small" onclick="undo()" title="Undo last compression">↶ Undo</button>
                     <button class="btn-small" onclick="redo()" title="Redo">↷ Redo</button>
@@ -105,8 +133,38 @@
                 </div>
             </div>
 
+            <!-- 3D Viewer -->
+            <div class="threed-viewer" id="threedViewer" style="display: none;">
+                <div class="image-panel">
+                    <div class="panel-header">
+                        <h4>Original 3D Model</h4>
+                        <div class="image-stats">
+                            <span id="originalVertices">Vertices: --</span>
+                            <span id="originalFaces">Faces: --</span>
+                            <span id="original3DSize">Size: --</span>
+                        </div>
+                    </div>
+                    <div class="image-container">
+                        <canvas id="originalCanvas3D" width="500" height="400"></canvas>
+                    </div>
+                </div>
+                <div class="image-panel">
+                    <div class="panel-header">
+                        <h4>Compressed 3D Model</h4>
+                        <div class="image-stats">
+                            <span id="compressedVertices">Vertices: --</span>
+                            <span id="compressedFaces">Faces: --</span>
+                            <span id="compressed3DSize">Size: --</span>
+                        </div>
+                    </div>
+                    <div class="image-container">
+                        <canvas id="compressedCanvas3D" width="500" height="400"></canvas>
+                    </div>
+                </div>
+            </div>
+
             <!-- Image Comparison -->
-            <div class="image-comparison">
+            <div class="image-comparison" id="imageComparison" style="display: none;">
                 <div class="image-panel">
                     <div class="panel-header">
                         <h4>Original Image</h4>
@@ -170,6 +228,35 @@
                         <div class="metric-label">Recovery Rate</div>
                         <div class="metric-value" id="recoveryRate">--%</div>
                     </div>
+                    <div class="metric-card" id="vertexReductionCard" style="display: none;">
+                        <div class="metric-label">Vertex Reduction</div>
+                        <div class="metric-value" id="vertexReduction">--%</div>
+                    </div>
+                    <div class="metric-card" id="faceReductionCard" style="display: none;">
+                        <div class="metric-label">Face Reduction</div>
+                        <div class="metric-value" id="faceReduction">--%</div>
+                    </div>
+                    <!-- PHASE 1: New 3D Quality Metrics -->
+                    <div class="metric-card" id="hausdorffCard" style="display: none;">
+                        <div class="metric-label">Hausdorff Distance</div>
+                        <div class="metric-value" id="hausdorffDistance">-- %</div>
+                    </div>
+                    <div class="metric-card" id="rmsErrorCard" style="display: none;">
+                        <div class="metric-label">RMS Error</div>
+                        <div class="metric-value" id="rmsError">-- %</div>
+                    </div>
+                    <div class="metric-card" id="normalDevCard" style="display: none;">
+                        <div class="metric-label">Normal Deviation</div>
+                        <div class="metric-value" id="normalDeviation">-- °</div>
+                    </div>
+                    <div class="metric-card" id="volumeChangeCard" style="display: none;">
+                        <div class="metric-label">Volume Change</div>
+                        <div class="metric-value" id="volumeChange">-- %</div>
+                    </div>
+                    <div class="metric-card" id="qualityScoreCard" style="display: none;">
+                        <div class="metric-label">Quality Score</div>
+                        <div class="metric-value" id="qualityScore">--</div>
+                    </div>
                 </div>
             </div>
 
@@ -181,7 +268,7 @@
                         <polyline points="7 10 12 15 17 10"></polyline>
                         <line x1="12" y1="15" x2="12" y2="3"></line>
                     </svg>
-                    Download Compressed Image
+                    Download Result
                 </button>
                 <button class="btn btn-info" onclick="toggleZoom()">
                     🔍 Toggle Zoom (2x)
@@ -247,6 +334,18 @@
                     <h4>Chroma Subsampling</h4>
                     <p>4:2:0 subsampling reduces color information while preserving luminance, exploiting human vision characteristics.</p>
                 </div>
+                <div class="info-card">
+                    <h4>🧊 Mesh Simplification</h4>
+                    <p>Reduces polygon count of 3D models (OBJ, STL, PLY) using vertex clustering. Preserves overall shape while dramatically reducing file size.</p>
+                </div>
+                <div class="info-card">
+                    <h4>☁️ Point Cloud Decimation</h4>
+                    <p>Reduces point density using voxel grid downsampling. Groups nearby points into cells and keeps the centroid, removing redundant data.</p>
+                </div>
+                <div class="info-card">
+                    <h4>🗺️ Depth Map Compression</h4>
+                    <p>Treats depth images as 16-bit grayscale data and applies standard image compression. Effective for LiDAR and stereo depth outputs.</p>
+                </div>
             </div>
         </section>
 
@@ -271,5 +370,6 @@
 
     <!-- Scripts -->
     <script src="script.js"></script>
+    <script src="script3d.js"></script>
 </body>
 </html>

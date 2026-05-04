@@ -40,6 +40,7 @@ const resetBtn = document.getElementById('resetBtn');
 const downloadBtn = document.getElementById('downloadBtn');
 const compressModeBtn = document.getElementById('compressMode');
 const decompressModeBtn = document.getElementById('decompressMode');
+const threedModeBtn = document.getElementById('threedMode');
 const compressionControls = document.getElementById('compressionControls');
 const decompressionControls = document.getElementById('decompressionControls');
 const decompressionType = document.getElementById('decompressionType');
@@ -67,6 +68,7 @@ resetBtn.addEventListener('click', resetApp);
 downloadBtn.addEventListener('click', downloadCompressedImage);
 compressModeBtn.addEventListener('click', () => switchMode('compress'));
 decompressModeBtn.addEventListener('click', () => switchMode('decompress'));
+threedModeBtn.addEventListener('click', () => switchMode('3d'));
 
 // Drag and Drop Handlers
 function handleDragOver(e) {
@@ -116,19 +118,28 @@ function handleFile(file) {
             showError('No file selected');
             return;
         }
-        
-        if (!file.type.startsWith('image/')) {
-            showError('Invalid file type. Please upload an image file (JPEG, PNG, WebP, etc.)');
+
+        const ext = file.name.split('.').pop().toLowerCase();
+        const is3D = ['obj', 'stl', 'ply'].includes(ext);
+
+        if (!is3D && !file.type.startsWith('image/')) {
+            showError('Invalid file type. Please upload an image (JPEG, PNG, WebP) or 3D file (OBJ, STL, PLY).');
             return;
         }
-        
+
         if (file.size > MAX_FILE_SIZE) {
             showError(`File size (${formatBytes(file.size)}) exceeds maximum limit of ${formatBytes(MAX_FILE_SIZE)}`);
             return;
         }
-        
+
         if (file.size === 0) {
             showError('File is empty or corrupted');
+            return;
+        }
+
+        if (is3D) {
+            switchMode('3d');
+            handle3DFile(file);
             return;
         }
         
@@ -147,9 +158,7 @@ function handleFile(file) {
                         }
                         
                         if (img.width > MAX_DIMENSION || img.height > MAX_DIMENSION) {
-                            const sanitizedWidth = sanitizeNumber(img.width);
-                            const sanitizedHeight = sanitizeNumber(img.height);
-                            showError(`Image dimensions (${sanitizedWidth}x${sanitizedHeight}) exceed maximum (${MAX_DIMENSION}x${MAX_DIMENSION})`);
+                            showError('Image dimensions (' + sanitizeNumber(img.width) + 'x' + sanitizeNumber(img.height) + ') exceed maximum (' + MAX_DIMENSION + 'x' + MAX_DIMENSION + ')');
                             return;
                         }
                         
@@ -157,6 +166,8 @@ function handleFile(file) {
                         displayOriginalImage();
                         comparisonSection.style.display = 'block';
                         uploadArea.style.display = 'none';
+                        const imgComp = document.getElementById('imageComparison');
+                        if (imgComp) imgComp.style.display = 'grid';
                         hideLoading();
                         showSuccess('Image loaded successfully!');
                     } catch (err) {
@@ -193,22 +204,27 @@ function displayOriginalImage() {
         
         originalImageData = ctx.getImageData(0, 0, originalCanvas.width, originalCanvas.height);
         
-        document.getElementById('originalDimensions').textContent = 
-            `Dimensions: ${originalImage.width} × ${originalImage.height}`;
-        document.getElementById('originalSize').textContent = `Size: ${formatBytes(originalFileSize)}`;
-        document.getElementById('originalSizeMetric').textContent = formatBytes(originalFileSize);
+        const _origDim = document.getElementById('originalDimensions');
+        const _origSz  = document.getElementById('originalSize');
+        const _origSzM = document.getElementById('originalSizeMetric');
+        if (_origDim) _origDim.textContent = `Dimensions: ${originalImage.width} × ${originalImage.height}`;
+        if (_origSz)  _origSz.textContent  = `Size: ${formatBytes(originalFileSize)}`;
+        if (_origSzM) _origSzM.textContent = formatBytes(originalFileSize);
     } catch (err) {
         showError('Failed to display image: ' + sanitizeErrorMessage(err.message));
     }
 }
 
-// Sanitize error messages to prevent XSS
+// Sanitize strings to prevent XSS — use textContent for DOM, this for console/report strings
 function sanitizeErrorMessage(message) {
     if (!message) return 'Unknown error';
-    return String(message).replace(/[<>"'&]/g, (char) => {
-        const entities = { '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '&': '&amp;' };
-        return entities[char];
-    });
+    return String(message).replace(/[<>"'&]/g, c => ({'<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','&':'&amp;'}[c]));
+}
+
+// Sanitize arbitrary text (e.g. filenames) before inserting into DOM or reports
+function sanitizeText(text) {
+    if (!text) return '';
+    return String(text).replace(/[<>"'&]/g, c => ({'<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','&':'&amp;'}[c]));
 }
 
 // Sanitize numbers to prevent XSS
@@ -231,98 +247,15 @@ function handleCompressionTypeChange() {
 // Update Slider Values
 function updateQualityValue() {
     qualityValue.textContent = qualitySlider.value;
+    qualitySlider.style.setProperty('--value', qualitySlider.value + '%');
 }
 
 function updateResizeValue() {
     resizeValue.textContent = resizePercent.value;
+    resizePercent.style.setProperty('--value', resizePercent.value + '%');
 }
 
-// Main Compression Function with Enhanced Error Handling
-function compressImage() {
-    if (!originalImage) {
-        showError('No image loaded. Please upload an image first.');
-        return;
-    }
-    
-    if (isProcessing) {
-        showError('Compression already in progress. Please wait.');
-        return;
-    }
-    
-    try {
-        isProcessing = true;
-        showLoading('Compressing image...');
-        compressBtn.disabled = true;
-        
-        const startTime = performance.now();
-        const type = compressionType.value;
-        const quality = qualitySlider.value / 100;
-        const resizeScale = resizePercent.value / 100;
-        
-        if (quality <= 0 || quality > 1) {
-            throw new Error('Invalid quality value');
-        }
-        
-        let compressedData;
-        
-        switch(type) {
-            case 'jpeg':
-                compressedData = compressJPEG(quality);
-                break;
-            case 'webp':
-                compressedData = compressWebP(quality);
-                break;
-            case 'quantize':
-                compressedData = quantizeColors(quality);
-                break;
-            case 'resize':
-                if (resizeScale <= 0 || resizeScale > 1) throw new Error('Invalid resize scale');
-                compressedData = resizeAndCompress(resizeScale, quality);
-                break;
-            case 'grayscale':
-                compressedData = grayscaleCompress(quality);
-                break;
-            case 'dithering':
-                compressedData = ditheringCompress(quality);
-                break;
-            case 'rle':
-                compressedData = rleCompress();
-                break;
-            case 'kmeans':
-                compressedData = kmeansCompress(quality);
-                break;
-            case 'avif':
-                compressedData = compressAVIF(quality);
-                break;
-            case 'progressive':
-                compressedData = compressProgressiveJPEG(quality);
-                break;
-            case 'chroma':
-                compressedData = compressChromaSubsampling(quality);
-                break;
-            default:
-                compressedData = compressJPEG(quality);
-        }
-        
-        if (!compressedData || !compressedData.startsWith('data:image')) {
-            throw new Error('Compression failed to produce valid output');
-        }
-        
-        const endTime = performance.now();
-        compressedDataURL = compressedData;
-        displayCompressedImage(compressedData);
-        calculateMetrics(compressedData, endTime - startTime);
-        calculateQualityMetrics();
-        hideLoading();
-        showSuccess(`Compression complete! (${(endTime - startTime).toFixed(2)}ms)`);
-    } catch (error) {
-        showError('Compression failed: ' + sanitizeErrorMessage(error.message));
-        console.error('Compression error:', error);
-    } finally {
-        isProcessing = false;
-        compressBtn.disabled = false;
-    }
-}
+// compressImage() removed — all UI calls go through compressImageWithProgress()
 
 // JPEG Compression
 function compressJPEG(quality) {
@@ -340,12 +273,11 @@ function compressWebP(quality) {
     compressedCanvas.width = originalCanvas.width;
     compressedCanvas.height = originalCanvas.height;
     ctx.drawImage(originalImage, 0, 0);
-    
-    // Check if browser supports WebP
+
     if (compressedCanvas.toDataURL('image/webp').indexOf('data:image/webp') === 0) {
         return compressedCanvas.toDataURL('image/webp', quality);
     } else {
-        alert('WebP not supported in this browser. Using JPEG instead.');
+        showError('WebP not supported in this browser. Using JPEG instead.');
         return compressedCanvas.toDataURL('image/jpeg', quality);
     }
 }
@@ -391,23 +323,25 @@ function resizeAndCompress(scale, quality) {
 }
 
 // Display Compressed Image
-function displayCompressedImage(dataURL) {
+function displayCompressedImage(dataURL, onReady) {
     const img = new Image();
     img.onload = function() {
         const ctx = compressedCanvas.getContext('2d');
         compressedCanvas.width = img.width;
         compressedCanvas.height = img.height;
         ctx.drawImage(img, 0, 0);
-        
-        document.getElementById('compressedDimensions').textContent = 
-            `Dimensions: ${img.width} × ${img.height}`;
+        const dimEl = document.getElementById('compressedDimensions');
+        if (dimEl) dimEl.textContent = `Dimensions: ${img.width} × ${img.height}`;
+        if (onReady) onReady();
     };
+    img.onerror = () => showError('Failed to display compressed image.');
     img.src = dataURL;
 }
 
 // Calculate and Display Metrics
 function calculateMetrics(compressedDataURL, processingTime) {
     try {
+        if (!originalFileSize) return;
         const compressedSize = dataURLtoSize(compressedDataURL);
         const reduction = ((originalFileSize - compressedSize) / originalFileSize * 100).toFixed(1);
         const ratio = (originalFileSize / compressedSize).toFixed(2);
@@ -462,18 +396,20 @@ function formatBytes(bytes) {
 // Download Compressed Image with Validation
 function downloadCompressedImage() {
     try {
+        if (currentMode === '3d') {
+            download3DResult();
+            return;
+        }
         if (!compressedDataURL) {
             showError('No compressed image available. Please compress an image first.');
             return;
         }
-        
+        // Derive extension from the actual dataURL MIME type to handle fallbacks (e.g. AVIF→WebP)
+        const mime = compressedDataURL.split(';')[0].split(':')[1] || 'image/jpeg';
+        const mimeToExt = { 'image/jpeg': 'jpeg', 'image/webp': 'webp', 'image/avif': 'avif', 'image/png': 'png' };
+        const format = mimeToExt[mime] || 'jpeg';
         const link = document.createElement('a');
-        const type = compressionType.value;
-        const formats = ['avif', 'webp', 'quantize', 'grayscale', 'dithering', 'rle', 'kmeans', 'progressive', 'chroma'];
-        const format = type === 'avif' ? 'avif' : (type === 'webp' ? 'webp' : (formats.includes(type) ? 'png' : 'jpeg'));
-        const timestamp = new Date().getTime();
-        
-        link.download = `compressed-${timestamp}.${format}`;
+        link.download = `compressed-${new Date().getTime()}.${format}`;
         link.href = compressedDataURL;
         link.click();
         showSuccess('Download started!');
@@ -497,6 +433,20 @@ function resetApp() {
     resizeValue.textContent = '100';
     compressionType.value = 'jpeg';
     resizeControls.style.display = 'none';
+    reset3DState();
+    switchMode('compress');
+}
+
+function reset3DState() {
+    if (typeof current3DData !== 'undefined') current3DData = null;
+    if (typeof compressed3DData !== 'undefined') compressed3DData = null;
+    if (typeof original3DFileSize !== 'undefined') original3DFileSize = 0;
+    const threedViewer = document.getElementById('threedViewer');
+    if (threedViewer) threedViewer.style.display = 'none';
+    const c1 = document.getElementById('originalCanvas3D');
+    const c2 = document.getElementById('compressedCanvas3D');
+    if (c1) { const ctx = c1.getContext('2d'); if (ctx) ctx.clearRect(0, 0, c1.width, c1.height); }
+    if (c2) { const ctx = c2.getContext('2d'); if (ctx) ctx.clearRect(0, 0, c2.width, c2.height); }
 }
 
 // Advanced Compression Techniques
@@ -698,6 +648,7 @@ function applyPreset(preset) {
 
 // Zoom Comparison
 function toggleZoom() {
+    if (currentMode === '3d') { showError('Zoom is not available in 3D mode.'); return; }
     zoomLevel = zoomLevel === 1 ? 2 : 1;
     originalCanvas.style.transform = `scale(${zoomLevel})`;
     compressedCanvas.style.transform = `scale(${zoomLevel})`;
@@ -744,20 +695,16 @@ function exportReport() {
 
 // Batch Processing
 function batchCompress() {
-    if (!originalImage) return;
-    
+    if (!originalImage || !originalFileSize) { showError('No image loaded.'); return; }
     const qualities = [10, 30, 50, 70, 90];
     const results = [];
-    
     qualities.forEach(q => {
-        qualitySlider.value = q;
         const data = compressJPEG(q / 100);
         const size = dataURLtoSize(data);
-        results.push({ quality: q, size, reduction: ((originalFileSize - size) / originalFileSize * 100).toFixed(1) });
+        results.push({ quality: q, size: formatBytes(size), reduction: ((originalFileSize - size) / originalFileSize * 100).toFixed(1) + '%' });
     });
-    
     console.table(results);
-    alert('Batch compression complete. Check console for results.');
+    showSuccess('Batch compression complete. Check console for results.');
 }
 
 // Notification System
@@ -815,7 +762,7 @@ function processBatchFiles(files) {
         if (file.size > MAX_FILE_SIZE) {
             errors++;
             processed++;
-            results.push({ name: file.name, status: 'Error: File too large', original: formatBytes(file.size) });
+            results.push({ name: sanitizeText(file.name), status: 'Error: File too large', original: formatBytes(file.size) });
             if (processed === validFiles.length) finalizeBatch();
             return;
         }
@@ -836,7 +783,7 @@ function processBatchFiles(files) {
                     const compressedSize = dataURLtoSize(compressed);
                     
                     results.push({
-                        name: sanitizeErrorMessage(file.name),
+                        name: sanitizeText(file.name),
                         status: 'Success',
                         original: formatBytes(originalSize),
                         compressed: formatBytes(compressedSize),
@@ -844,7 +791,7 @@ function processBatchFiles(files) {
                     });
                 } catch (err) {
                     errors++;
-                    results.push({ name: sanitizeErrorMessage(file.name), status: 'Error: ' + sanitizeErrorMessage(err.message) });
+                    results.push({ name: sanitizeText(file.name), status: 'Error: ' + sanitizeErrorMessage(err.message) });
                 }
                 
                 processed++;
@@ -853,7 +800,7 @@ function processBatchFiles(files) {
             img.onerror = () => {
                 errors++;
                 processed++;
-                results.push({ name: sanitizeErrorMessage(file.name), status: 'Error: Failed to load' });
+                results.push({ name: sanitizeText(file.name), status: 'Error: Failed to load' });
                 if (processed === validFiles.length) finalizeBatch();
             };
             const dataURL = e.target.result;
@@ -862,14 +809,14 @@ function processBatchFiles(files) {
             } else {
                 errors++;
                 processed++;
-                results.push({ name: sanitizeErrorMessage(file.name), status: 'Error: Invalid image data' });
+                results.push({ name: sanitizeText(file.name), status: 'Error: Invalid image data' });
                 if (processed === validFiles.length) finalizeBatch();
             }
         };
         reader.onerror = () => {
             errors++;
             processed++;
-            results.push({ name: sanitizeErrorMessage(file.name), status: 'Error: Failed to read' });
+            results.push({ name: sanitizeText(file.name), status: 'Error: Failed to read' });
             if (processed === validFiles.length) finalizeBatch();
         };
         reader.readAsDataURL(file);
@@ -889,29 +836,79 @@ function processBatchFiles(files) {
 // Mode Switching
 function switchMode(mode) {
     currentMode = mode;
-    
+    const imageComparison = document.getElementById('imageComparison');
+    const threedViewer = document.getElementById('threedViewer');
+    const threedControls = document.getElementById('threedControls');
+    const threedStrengthGroup = document.getElementById('threedStrengthGroup');
+    const threed3DPresetsGroup = document.getElementById('threed3DPresetsGroup'); // PHASE 1 NEW
+    const threedBtn = document.getElementById('threedBtn');
+
+    [compressModeBtn, decompressModeBtn, threedModeBtn].forEach(b => b && b.classList.remove('active'));
+
+    // Hide all mode-specific UI first
+    compressionControls.style.display = 'none';
+    decompressionControls.style.display = 'none';
+    if (threedControls) threedControls.style.display = 'none';
+    if (threedStrengthGroup) threedStrengthGroup.style.display = 'none';
+    if (threed3DPresetsGroup) threed3DPresetsGroup.style.display = 'none'; // PHASE 1 NEW
+    compressBtn.style.display = 'none';
+    decompressBtn.style.display = 'none';
+    if (threedBtn) threedBtn.style.display = 'none';
+    const recoveryCard = document.getElementById('recoveryCard');
+    const vertexCard = document.getElementById('vertexReductionCard');
+    const faceCard = document.getElementById('faceReductionCard');
+    // PHASE 1: Hide 3D quality metrics
+    const hausdorffCard = document.getElementById('hausdorffCard');
+    const rmsErrorCard = document.getElementById('rmsErrorCard');
+    const normalDevCard = document.getElementById('normalDevCard');
+    const volumeChangeCard = document.getElementById('volumeChangeCard');
+    const qualityScoreCard = document.getElementById('qualityScoreCard');
+    if (recoveryCard) recoveryCard.style.display = 'none';
+    if (vertexCard) vertexCard.style.display = 'none';
+    if (faceCard) faceCard.style.display = 'none';
+    if (hausdorffCard) hausdorffCard.style.display = 'none';
+    if (rmsErrorCard) rmsErrorCard.style.display = 'none';
+    if (normalDevCard) normalDevCard.style.display = 'none';
+    if (volumeChangeCard) volumeChangeCard.style.display = 'none';
+    if (qualityScoreCard) qualityScoreCard.style.display = 'none';
+    if (imageComparison) imageComparison.style.display = 'none';
+    if (threedViewer) threedViewer.style.display = 'none';
+
     if (mode === 'compress') {
         compressModeBtn.classList.add('active');
-        decompressModeBtn.classList.remove('active');
         compressionControls.style.display = 'block';
-        decompressionControls.style.display = 'none';
         compressBtn.style.display = 'inline-flex';
-        decompressBtn.style.display = 'none';
+        if (imageComparison) imageComparison.style.display = originalImage ? 'grid' : 'none';
         document.getElementById('modeTitle').textContent = 'Compression Settings';
         document.getElementById('processedTitle').textContent = 'Compressed Image';
         document.getElementById('metricsTitle').textContent = 'Compression Metrics';
-        document.getElementById('recoveryCard').style.display = 'none';
-    } else {
+    } else if (mode === 'decompress') {
         decompressModeBtn.classList.add('active');
-        compressModeBtn.classList.remove('active');
-        compressionControls.style.display = 'none';
         decompressionControls.style.display = 'block';
-        compressBtn.style.display = 'none';
         decompressBtn.style.display = 'inline-flex';
+        if (imageComparison) imageComparison.style.display = originalImage ? 'grid' : 'none';
         document.getElementById('modeTitle').textContent = 'Decompression Settings';
         document.getElementById('processedTitle').textContent = 'Decompressed Image';
         document.getElementById('metricsTitle').textContent = 'Decompression Metrics';
-        document.getElementById('recoveryCard').style.display = 'block';
+        if (recoveryCard) recoveryCard.style.display = 'block';
+    } else if (mode === '3d') {
+        if (threedModeBtn) threedModeBtn.classList.add('active');
+        if (threedControls) threedControls.style.display = 'block';
+        if (threedStrengthGroup) threedStrengthGroup.style.display = 'block';
+        if (threed3DPresetsGroup) threed3DPresetsGroup.style.display = 'block'; // PHASE 1: Show presets
+        if (threedBtn) threedBtn.style.display = 'inline-flex';
+        const has3D = typeof current3DData !== 'undefined' && current3DData;
+        if (threedViewer) threedViewer.style.display = has3D ? 'grid' : 'none';
+        document.getElementById('modeTitle').textContent = '3D Compression Settings';
+        document.getElementById('metricsTitle').textContent = '3D Compression Metrics';
+        if (vertexCard) vertexCard.style.display = 'block';
+        if (faceCard) faceCard.style.display = 'block';
+        // PHASE 1: Show 3D quality metrics
+        if (hausdorffCard) hausdorffCard.style.display = 'block';
+        if (rmsErrorCard) rmsErrorCard.style.display = 'block';
+        if (normalDevCard) normalDevCard.style.display = 'block';
+        if (volumeChangeCard) volumeChangeCard.style.display = 'block';
+        if (qualityScoreCard) qualityScoreCard.style.display = 'block';
     }
 }
 
@@ -961,8 +958,9 @@ function decompressImageWithProgress() {
                 
                 const endTime = performance.now();
                 compressedDataURL = decompressedData;
-                displayCompressedImage(decompressedData);
-                calculateDecompressionMetrics(decompressedData, endTime - startTime);
+                displayCompressedImage(decompressedData, () => {
+                    calculateDecompressionMetrics(decompressedData, endTime - startTime);
+                });
                 hideLoading();
                 showSuccess(`Decompression complete! (${(endTime - startTime).toFixed(2)}ms)`);
             } catch (error) {
@@ -1152,25 +1150,24 @@ function enhanceImage() {
 // Calculate Decompression Metrics
 function calculateDecompressionMetrics(decompressedDataURL, processingTime) {
     try {
+        if (!originalFileSize) return;
         const decompressedSize = dataURLtoSize(decompressedDataURL);
         const sizeIncrease = ((decompressedSize - originalFileSize) / originalFileSize * 100).toFixed(1);
         const ratio = (decompressedSize / originalFileSize).toFixed(2);
-        
-        document.getElementById('compressedSize').textContent = `Size: ${formatBytes(decompressedSize)}`;
-        document.getElementById('compressedSizeMetric').textContent = formatBytes(decompressedSize);
-        document.getElementById('sizeReduction').textContent = `${sizeIncrease}%`;
-        document.getElementById('compressionRatio').textContent = `${ratio}:1`;
-        document.getElementById('processingTime').textContent = `${processingTime.toFixed(2)}ms`;
-        
-        // Calculate recovery rate (similarity to original)
+
+        const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+        set('compressedSize', `Size: ${formatBytes(decompressedSize)}`);
+        set('compressedSizeMetric', formatBytes(decompressedSize));
+        set('sizeReduction', `${sizeIncrease}%`);
+        set('compressionRatio', `${ratio}:1`);
+        set('processingTime', `${processingTime.toFixed(2)}ms`);
+
         const recoveryRate = calculateRecoveryRate();
-        document.getElementById('recoveryRate').textContent = `${recoveryRate.toFixed(1)}%`;
-        
+        set('recoveryRate', `${recoveryRate.toFixed(1)}%`);
+
         const pixels = originalCanvas.width * originalCanvas.height;
-        const bpp = (decompressedSize * 8 / pixels).toFixed(2);
-        document.getElementById('bitsPerPixel').textContent = `${bpp} bpp`;
-        
-        // Calculate PSNR for decompression quality
+        if (pixels > 0) set('bitsPerPixel', `${(decompressedSize * 8 / pixels).toFixed(2)} bpp`);
+
         calculateQualityMetrics();
     } catch (err) {
         console.error('Error calculating decompression metrics:', err);
@@ -1266,6 +1263,7 @@ function checkCancellation() {
         hideProgress();
         hideLoading();
         compressBtn.disabled = false;
+        if (decompressBtn) decompressBtn.disabled = false;
         throw new Error('Operation cancelled by user');
     }
 }
@@ -1302,6 +1300,7 @@ function undo() {
     compressionType.value = state.type;
     qualitySlider.value = state.quality;
     qualityValue.textContent = state.quality;
+    handleCompressionTypeChange();
     displayCompressedImage(state.dataURL);
     showSuccess('Undo successful');
 }
@@ -1324,6 +1323,7 @@ function redo() {
     compressionType.value = state.type;
     qualitySlider.value = state.quality;
     qualityValue.textContent = state.quality;
+    handleCompressionTypeChange();
     displayCompressedImage(state.dataURL);
     showSuccess('Redo successful');
 }
@@ -1337,7 +1337,7 @@ function retryLastOperation() {
     showLoading('Retrying operation...');
     setTimeout(() => {
         try {
-            compressImage();
+            compressImageWithProgress();
         } catch (err) {
             showError('Retry failed: ' + sanitizeErrorMessage(err.message));
         }
@@ -1346,7 +1346,7 @@ function retryLastOperation() {
 
 // Comparison History
 function addToComparisonHistory() {
-    if (!compressedDataURL) return;
+    if (!compressedDataURL || !originalImage) return;
     comparisonHistory.push({
         original: originalImage.src,
         compressed: compressedDataURL,
@@ -1366,7 +1366,10 @@ function viewComparisonHistory() {
     }
     console.log('=== Comparison History ===');
     comparisonHistory.forEach((item, idx) => {
-        console.log(`${idx + 1}. ${item.type} @ ${item.quality}% - ${formatBytes(item.originalSize)} → ${formatBytes(item.compressedSize)} (${((item.originalSize - item.compressedSize) / item.originalSize * 100).toFixed(1)}% reduction)`);
+        const reduction = item.originalSize > 0
+            ? ((item.originalSize - item.compressedSize) / item.originalSize * 100).toFixed(1)
+            : '0.0';
+        console.log(`${idx + 1}. ${item.type} @ ${item.quality}% - ${formatBytes(item.originalSize)} → ${formatBytes(item.compressedSize)} (${reduction}% reduction)`);
     });
     showSuccess('Comparison history logged to console');
 }
@@ -1401,6 +1404,7 @@ function viewAnalytics() {
 
 // Enhanced Compression with Progress
 function compressImageWithProgress() {
+    if (currentMode === '3d') { showError('Switch to Compress mode first.'); return; }
     if (!originalImage) {
         showError('No image loaded. Please upload an image first.');
         return;
@@ -1504,9 +1508,10 @@ function compressImageWithProgress() {
                 const endTime = performance.now();
                 saveState();
                 compressedDataURL = compressedData;
-                displayCompressedImage(compressedData);
                 calculateMetrics(compressedData, endTime - startTime);
-                calculateQualityMetrics();
+                displayCompressedImage(compressedData, () => {
+                    calculateQualityMetrics();
+                });
                 addToComparisonHistory();
                 
                 if (isLargeFile) {
@@ -1563,20 +1568,12 @@ function compressAVIF(quality) {
 }
 
 // Progressive JPEG Encoding
+// Canvas API does not support true progressive encoding; draws at requested quality.
 function compressProgressiveJPEG(quality) {
     const ctx = compressedCanvas.getContext('2d');
     compressedCanvas.width = originalCanvas.width;
     compressedCanvas.height = originalCanvas.height;
-    
-    const passes = 3;
-    for (let pass = 0; pass < passes; pass++) {
-        const passQuality = quality * (0.5 + (pass / passes) * 0.5);
-        ctx.filter = `blur(${(passes - pass - 1) * 2}px)`;
-        ctx.drawImage(originalImage, 0, 0);
-    }
-    ctx.filter = 'none';
     ctx.drawImage(originalImage, 0, 0);
-    
     return compressedCanvas.toDataURL('image/jpeg', quality);
 }
 

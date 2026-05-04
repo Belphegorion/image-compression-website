@@ -726,8 +726,16 @@ main {
     left: 50%;
     transform: translate(-50%, -50%);
     font-weight: 700;
-    color: var(--text-primary);
+    color: white;
     font-size: 0.875rem;
+}
+
+/* Accessibility: keyboard focus indicators */
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: 2px;
 }
 
 /* Responsive */
@@ -759,5 +767,32 @@ main {
     .progress-container {
         min-width: 90%;
         padding: 1.5rem;
+    }
+}
+
+/* ── 3D Viewer ─────────────────────────────────────────────── */
+.threed-viewer {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+    gap: 2rem;
+    margin-bottom: 2rem;
+}
+
+.threed-viewer .image-container {
+    background: #0f172a;
+    padding: 0;
+    min-height: 400px;
+}
+
+.threed-viewer canvas {
+    width: 100% !important;
+    height: auto;
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+    display: block;
+}
+
+@media (max-width: 768px) {
+    .threed-viewer {
+        grid-template-columns: 1fr;
     }
 }
