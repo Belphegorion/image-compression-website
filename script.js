@@ -1,100 +1,4 @@
-// ==========================================
-// Modern Frontend - ES6+ Initialization
-// ==========================================
-
-/**
- * Initialize Dark Mode Support
- * Reads user preference and applies theme
- */
-const initializeTheme = () => {
-    const themeToggle = document.getElementById('themeToggle');
-    const htmlElement = document.documentElement;
-    
-    // Check for saved preference or system preference
-    const savedTheme = localStorage.getItem('theme') || 
-                      (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    
-    htmlElement.setAttribute('data-theme', savedTheme);
-    updateThemeIcon(savedTheme);
-    
-    // Theme toggle handler
-    themeToggle?.addEventListener('click', () => {
-        const currentTheme = htmlElement.getAttribute('data-theme');
-        const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-        htmlElement.setAttribute('data-theme', newTheme);
-        localStorage.setItem('theme', newTheme);
-        updateThemeIcon(newTheme);
-    });
-};
-
-/**
- * Update theme icon based on current theme
- */
-const updateThemeIcon = (theme) => {
-    const themeToggle = document.getElementById('themeToggle');
-    if (themeToggle) {
-        themeToggle.innerHTML = theme === 'dark' ? '☀️' : '🌙';
-    }
-};
-
-/**
- * Initialize keyboard navigation and accessibility features
- */
-const initializeAccessibility = () => {
-    // Handle upload area keyboard activation
-    const uploadArea = document.getElementById('uploadArea');
-    uploadArea?.addEventListener('keypress', (event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            document.getElementById('fileInput')?.click();
-        }
-    });
-
-    // Handle batch upload area keyboard activation
-    const batchUploadArea = document.getElementById('batchUploadArea');
-    batchUploadArea?.addEventListener('keypress', (event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            document.getElementById('batchFileInput')?.click();
-        }
-    });
-};
-
-/**
- * Modern modal/notification system
- */
-const showNotification = (message, type = 'success', duration = 3000) => {
-    // Remove existing notification if any
-    const existingNotification = document.querySelector('.notification');
-    existingNotification?.remove();
-
-    const notification = document.createElement('div');
-    notification.className = `notification ${type}`;
-    notification.setAttribute('role', 'alert');
-    notification.setAttribute('aria-live', 'assertive');
-    notification.textContent = message;
-
-    document.body.appendChild(notification);
-
-    setTimeout(() => {
-        notification.remove();
-    }, duration);
-};
-
-// Initialize on DOM ready
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-        initializeTheme();
-        initializeAccessibility();
-    });
-} else {
-    initializeTheme();
-    initializeAccessibility();
-}
-
-// ==========================================
 // Global variables
-// ==========================================
 let originalImage = null;
 let originalImageData = null;
 let originalFileSize = 0;
@@ -146,114 +50,68 @@ if (!uploadArea || !fileInput || !comparisonSection || !originalCanvas || !compr
     !compressionType || !qualitySlider || !qualityValue || !resizePercent || !resizeValue || 
     !resizeControls || !compressBtn || !resetBtn || !downloadBtn) {
     console.error('Critical DOM elements missing. Application cannot initialize.');
-    throw new Error('Required DOM elements not found');
-}
-
-// ==========================================
-// Modern Event Listeners Setup
-// ==========================================
-const setupEventListeners = () => {
-    // Upload handlers
-    uploadArea?.addEventListener('click', () => fileInput?.click());
-    uploadArea?.addEventListener('dragover', handleDragOver);
-    uploadArea?.addEventListener('dragleave', handleDragLeave);
-    uploadArea?.addEventListener('drop', handleDrop);
-    fileInput?.addEventListener('change', handleFileSelect);
-    
-    // Compression controls
-    compressionType?.addEventListener('change', handleCompressionTypeChange);
-    qualitySlider?.addEventListener('input', updateQualityValue);
-    resizePercent?.addEventListener('input', updateResizeValue);
-    
-    // Action buttons
-    compressBtn?.addEventListener('click', compressImageWithProgress);
-    decompressBtn?.addEventListener('click', decompressImageWithProgress);
-    resetBtn?.addEventListener('click', resetApp);
-    downloadBtn?.addEventListener('click', downloadCompressedImage);
-    
-    // Mode switching
-    compressModeBtn?.addEventListener('click', () => switchMode('compress'));
-    decompressModeBtn?.addEventListener('click', () => switchMode('decompress'));
-    threedModeBtn?.addEventListener('click', () => switchMode('3d'));
-};
-
-// Initialize event listeners when DOM is ready
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', setupEventListeners);
 } else {
-    setupEventListeners();
+    initEventListeners();
 }
 
-// ==========================================
-// Drag and Drop Handlers (Modern)
-// ==========================================
+function initEventListeners() {
+    uploadArea.addEventListener('click', () => fileInput.click());
+    uploadArea.addEventListener('dragover', handleDragOver);
+    uploadArea.addEventListener('dragleave', handleDragLeave);
+    uploadArea.addEventListener('drop', handleDrop);
+    fileInput.addEventListener('change', handleFileSelect);
+    compressionType.addEventListener('change', handleCompressionTypeChange);
+    qualitySlider.addEventListener('input', updateQualityValue);
+    resizePercent.addEventListener('input', updateResizeValue);
+    compressBtn.addEventListener('click', compressImageWithProgress);
+    if (decompressBtn) decompressBtn.addEventListener('click', decompressImageWithProgress);
+    resetBtn.addEventListener('click', resetApp);
+    downloadBtn.addEventListener('click', downloadCompressedImage);
+    if (compressModeBtn) compressModeBtn.addEventListener('click', () => switchMode('compress'));
+    if (decompressModeBtn) decompressModeBtn.addEventListener('click', () => switchMode('decompress'));
+    if (threedModeBtn) threedModeBtn.addEventListener('click', () => switchMode('3d'));
 
-/**
- * Handle dragover event with modern syntax
- */
-const handleDragOver = (e) => {
+    // Batch upload area
+    const batchUploadArea = document.getElementById('batchUploadArea');
+    const batchFileInput = document.getElementById('batchFileInput');
+    if (batchUploadArea) {
+        batchUploadArea.addEventListener('click', () => batchFileInput && batchFileInput.click());
+        batchUploadArea.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') batchFileInput && batchFileInput.click(); });
+    }
+    if (batchFileInput) batchFileInput.addEventListener('change', (e) => processBatchFiles(e.target.files));
+
+    // Theme toggle
+    const themeToggle = document.getElementById('themeToggle');
+    if (themeToggle) themeToggle.addEventListener('click', toggleTheme);
+}
+
+// Drag and Drop Handlers
+function handleDragOver(e) {
     e.preventDefault();
-    e.stopPropagation();
-    uploadArea?.classList.add('dragover');
-};
+    uploadArea.classList.add('dragover');
+}
 
-/**
- * Handle dragleave event with modern syntax
- */
-const handleDragLeave = (e) => {
+function handleDragLeave(e) {
     e.preventDefault();
-    e.stopPropagation();
-    uploadArea?.classList.remove('dragover');
-};
+    uploadArea.classList.remove('dragover');
+}
 
-/**
- * Handle drop event
- */
 function handleDrop(e) {
     e.preventDefault();
-    uploadArea?.classList.remove('dragover');
-    
-    if (!e.dataTransfer || !e.dataTransfer.files) return;
-    const files = e.dataTransfer.files;
-    if (files.length > 0) {
-        handleFile(files[0]);
-    }
+    uploadArea.classList.remove('dragover');
+    const file = e.dataTransfer && e.dataTransfer.files[0];
+    if (file) processFile(file);
 }
 
-// File Selection Handler
 function handleFileSelect(e) {
-    const files = e.target.files;
-    if (files.length > 0) {
-        handleFile(files[0]);
-    }
+    const file = e.target.files && e.target.files[0];
+    if (file) processFile(file);
 }
 
-// Batch Drop Handler
-function handleBatchDrop(e) {
-    e.preventDefault();
-    const files = e.dataTransfer.files;
-    if (files.length > 1) {
-        processBatchFiles(files);
-    } else if (files.length === 1) {
-        handleFile(files[0]);
-    }
-}
-
-// File Processing with Enhanced Error Handling
-function handleFile(file) {
+function processFile(file) {
     try {
-        if (!file) {
-            showError('No file selected');
-            return;
-        }
-
         const ext = file.name.split('.').pop().toLowerCase();
-        const is3D = ['obj', 'stl', 'ply'].includes(ext);
-
-        if (!is3D && !file.type.startsWith('image/')) {
-            showError('Invalid file type. Please upload an image (JPEG, PNG, WebP) or 3D file (OBJ, STL, PLY).');
-            return;
-        }
+        const is3D = ['obj', 'stl', 'ply', 'exr'].includes(ext);
 
         if (file.size > MAX_FILE_SIZE) {
             showError(`File size (${formatBytes(file.size)}) exceeds maximum limit of ${formatBytes(MAX_FILE_SIZE)}`);
@@ -270,10 +128,10 @@ function handleFile(file) {
             handle3DFile(file);
             return;
         }
-        
+
         showLoading('Loading image...');
         originalFileSize = file.size;
-        
+
         const reader = new FileReader();
         reader.onload = function(e) {
             try {
@@ -281,15 +139,17 @@ function handleFile(file) {
                 img.onload = function() {
                     try {
                         if (img.width === 0 || img.height === 0) {
+                            hideLoading();
                             showError('Invalid image dimensions');
                             return;
                         }
-                        
+
                         if (img.width > MAX_DIMENSION || img.height > MAX_DIMENSION) {
+                            hideLoading();
                             showError('Image dimensions (' + sanitizeNumber(img.width) + 'x' + sanitizeNumber(img.height) + ') exceed maximum (' + MAX_DIMENSION + 'x' + MAX_DIMENSION + ')');
                             return;
                         }
-                        
+
                         originalImage = img;
                         displayOriginalImage();
                         comparisonSection.style.display = 'block';
@@ -299,23 +159,27 @@ function handleFile(file) {
                         hideLoading();
                         showSuccess('Image loaded successfully!');
                     } catch (err) {
+                        hideLoading();
                         showError('Failed to process image: ' + sanitizeErrorMessage(err.message));
                     }
                 };
-                img.onerror = () => showError('Failed to load image. File may be corrupted.');
+                img.onerror = () => { hideLoading(); showError('Failed to load image. File may be corrupted.'); };
                 const dataURL = e.target.result;
                 if (dataURL && typeof dataURL === 'string' && dataURL.startsWith('data:image/')) {
                     img.src = dataURL;
                 } else {
+                    hideLoading();
                     showError('Invalid image data');
                 }
             } catch (err) {
+                hideLoading();
                 showError('Failed to read image data: ' + sanitizeErrorMessage(err.message));
             }
         };
-        reader.onerror = () => showError('Failed to read file. Please try again.');
+        reader.onerror = () => { hideLoading(); showError('Failed to read file. Please try again.'); };
         reader.readAsDataURL(file);
     } catch (err) {
+        hideLoading();
         showError('Unexpected error: ' + sanitizeErrorMessage(err.message));
     }
 }
@@ -423,11 +287,9 @@ function quantizeColors(quality) {
     const colorDepth = Math.max(1, Math.floor(256 - (quality * 240)));
     
     for (let i = 0; i < data.length; i += 4) {
-        if (i + 2 < data.length) {
-            data[i] = Math.round(data[i] / colorDepth) * colorDepth;
-            data[i + 1] = Math.round(data[i + 1] / colorDepth) * colorDepth;
-            data[i + 2] = Math.round(data[i + 2] / colorDepth) * colorDepth;
-        }
+        data[i]     = Math.min(255, Math.round(data[i]     / colorDepth) * colorDepth);
+        data[i + 1] = Math.min(255, Math.round(data[i + 1] / colorDepth) * colorDepth);
+        data[i + 2] = Math.min(255, Math.round(data[i + 2] / colorDepth) * colorDepth);
     }
     
     ctx.putImageData(imageData, 0, 0);
@@ -508,9 +370,14 @@ function calculateMetrics(compressedDataURL, processingTime) {
 
 // Helper Functions
 function dataURLtoSize(dataURL) {
-    const base64 = dataURL.split(',')[1];
-    const binary = atob(base64);
-    return binary.length;
+    if (!dataURL || typeof dataURL !== 'string') return 0;
+    const parts = dataURL.split(',');
+    if (parts.length < 2 || !parts[1]) return 0;
+    try {
+        return atob(parts[1]).length;
+    } catch (_e) {
+        return 0;
+    }
 }
 
 function formatBytes(bytes) {
@@ -619,11 +486,11 @@ function ditheringCompress(quality) {
                 data[i + c] = newPixel;
                 const error = oldPixel - newPixel;
                 
-                if (x + 1 < w) data[i + 4 + c] += error * 7 / 16;
+                if (x + 1 < w)                    data[i + 4 + c]         = Math.max(0, Math.min(255, data[i + 4 + c]         + error * 7 / 16));
                 if (y + 1 < compressedCanvas.height) {
-                    if (x > 0) data[i + w * 4 - 4 + c] += error * 3 / 16;
-                    data[i + w * 4 + c] += error * 5 / 16;
-                    if (x + 1 < w) data[i + w * 4 + 4 + c] += error * 1 / 16;
+                    if (x > 0)                     data[i + w * 4 - 4 + c] = Math.max(0, Math.min(255, data[i + w * 4 - 4 + c] + error * 3 / 16));
+                                                   data[i + w * 4 + c]     = Math.max(0, Math.min(255, data[i + w * 4 + c]     + error * 5 / 16));
+                    if (x + 1 < w)                 data[i + w * 4 + 4 + c] = Math.max(0, Math.min(255, data[i + w * 4 + 4 + c] + error * 1 / 16));
                 }
             }
         }
@@ -750,9 +617,9 @@ function kmeansCompress(quality) {
             }
         });
         const i = idx * 4;
-        data[i] = centroids[minIdx][0];
-        data[i + 1] = centroids[minIdx][1];
-        data[i + 2] = centroids[minIdx][2];
+        data[i]     = Math.round(centroids[minIdx][0]);
+        data[i + 1] = Math.round(centroids[minIdx][1]);
+        data[i + 2] = Math.round(centroids[minIdx][2]);
     });
     
     ctx.putImageData(imageData, 0, 0);
@@ -836,6 +703,22 @@ function batchCompress() {
 }
 
 // Notification System
+function showNotification(message, type) {
+    const existing = document.querySelector(`.notification.${type}`);
+    if (existing) existing.remove();
+    const el = document.createElement('div');
+    el.className = `notification ${type}`;
+    el.textContent = message; // textContent prevents XSS
+    const colors = { error: '#ef4444', success: '#22c55e', loading: '#3b82f6' };
+    const bg = colors[type] || '#3b82f6';
+    el.style.cssText = 'position:fixed;top:20px;right:20px;z-index:9999;padding:12px 20px;' +
+        'border-radius:8px;font-size:14px;max-width:400px;word-break:break-word;' +
+        'box-shadow:0 4px 12px rgba(0,0,0,0.3);color:#fff';
+    el.style.background = bg;
+    document.body.appendChild(el);
+    if (type !== 'loading') setTimeout(() => { if (el.parentNode) el.remove(); }, 4000);
+}
+
 function showError(message) {
     showNotification(message, 'error');
 }
@@ -851,20 +734,6 @@ function showLoading(message) {
 function hideLoading() {
     const notification = document.querySelector('.notification.loading');
     if (notification) notification.remove();
-}
-
-function showNotification(message, type) {
-    const existing = document.querySelector(`.notification.${type}`);
-    if (existing) existing.remove();
-    
-    const notification = document.createElement('div');
-    notification.className = `notification ${type}`;
-    notification.textContent = message;
-    document.body.appendChild(notification);
-    
-    if (type !== 'loading') {
-        setTimeout(() => notification.remove(), 5000);
-    }
 }
 
 // Batch File Processing with Error Handling
@@ -1356,13 +1225,19 @@ function showProgress(message, percent) {
     if (!progressBar) {
         progressBar = document.createElement('div');
         progressBar.className = 'progress-container';
-        progressBar.innerHTML = `
-            <div class="progress-message"></div>
-            <div class="progress-bar">
-                <div class="progress-fill"></div>
-                <div class="progress-text">0%</div>
-            </div>
-        `;
+        const msgDiv = document.createElement('div');
+        msgDiv.className = 'progress-message';
+        const barDiv = document.createElement('div');
+        barDiv.className = 'progress-bar';
+        const fillDiv = document.createElement('div');
+        fillDiv.className = 'progress-fill';
+        const textDiv = document.createElement('div');
+        textDiv.className = 'progress-text';
+        textDiv.textContent = '0%';
+        barDiv.appendChild(fillDiv);
+        barDiv.appendChild(textDiv);
+        progressBar.appendChild(msgDiv);
+        progressBar.appendChild(barDiv);
         document.body.appendChild(progressBar);
     }
     progressBar.querySelector('.progress-message').textContent = message;
@@ -1569,7 +1444,7 @@ function compressImageWithProgress() {
                 const quality = qualitySlider.value / 100;
                 const resizeScale = resizePercent.value / 100;
                 
-                if (quality <= 0 || quality > 1) throw new Error('Invalid quality value');
+                if (quality < 0 || quality > 1) throw new Error('Invalid quality value');
                 
                 checkCancellation();
                 if (isLargeFile) showProgress('Applying compression...', 60);

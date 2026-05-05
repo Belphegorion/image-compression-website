@@ -38,6 +38,10 @@ document.addEventListener('DOMContentLoaded', () => {
 // ─── Auto-detect & load 3D file ──────────────────────────────
 
 function handle3DFile(file) {
+    if (!file || !file.name) {
+        showError('Invalid file provided.');
+        return;
+    }
     original3DFileSize = file.size;
     original3DFileName = file.name;
     const ext = file.name.split('.').pop().toLowerCase();
@@ -66,7 +70,10 @@ function handle3DFile(file) {
                 hideLoading();
                 showSuccess('Depth map loaded as grayscale image.');
             };
-            img.onerror = () => showError('Failed to load depth map image.');
+            img.onerror = () => {
+                hideLoading();
+                showError('Failed to load depth map image.');
+            };
             // Validate data URL before assigning to img.src (XSS fix)
             const dataURL = e.target.result;
             if (typeof dataURL === 'string' && dataURL.startsWith('data:image/')) {
@@ -92,8 +99,13 @@ function handle3DFile(file) {
                 if (data.vertices.length === 0) throw new Error('No geometry found in STL file.');
                 on3DLoaded(data, file);
             } catch (err) {
+                hideLoading();
                 showError('STL parse error: ' + sanitize3DError(err.message));
             }
+        };
+        reader.onerror = () => {
+            hideLoading();
+            showError('Failed to read STL file.');
         };
         reader.readAsArrayBuffer(file);
     } else {
@@ -113,8 +125,13 @@ function handle3DFile(file) {
                 if (data.vertices.length === 0) throw new Error('No geometry found in file.');
                 on3DLoaded(data, file);
             } catch (err) {
+                hideLoading();
                 showError('3D parse error: ' + sanitize3DError(err.message));
             }
+        };
+        reader.onerror = () => {
+            hideLoading();
+            showError('Failed to read 3D file.');
         };
         reader.readAsText(file);
     }
@@ -147,13 +164,17 @@ function on3DLoaded(data, file) {
     update3DStats('original', data);
     render3D(document.getElementById('originalCanvas3D'), data);
     hideLoading();
-    // Use textContent-safe values (numbers only) — no XSS risk, but kept consistent
-    showSuccess(`3D file loaded: ${data.vertices.length.toLocaleString()} vertices, ${data.faces.length.toLocaleString()} faces`);
+    // Sanitize file name to prevent XSS
+    const safeName = sanitize3DError(file.name);
+    showSuccess(`3D file loaded (${safeName}): ${data.vertices.length.toLocaleString()} vertices, ${data.faces.length.toLocaleString()} faces`);
 }
 
 // ─── Parsers ─────────────────────────────────────────────────
 
 function parseOBJ(text) {
+    if (!text || typeof text !== 'string') {
+        throw new Error('Invalid OBJ data');
+    }
     const vertices = [], faces = [], normals = [];
     const lines = text.split('\n');
 
@@ -177,6 +198,9 @@ function parseOBJ(text) {
 }
 
 function parseSTL(buffer) {
+    if (!buffer || buffer.byteLength < 84) {
+        throw new Error('Invalid STL file: too small');
+    }
     const view = new DataView(buffer);
     const vertices = [], faces = [];
 
@@ -185,7 +209,7 @@ function parseSTL(buffer) {
     // If the size matches, treat as binary regardless of header text.
     const triCount = view.getUint32(80, true);
     const expectedBinarySize = 84 + triCount * 50;
-    const isBinary = buffer.byteLength === expectedBinarySize && triCount > 0;
+    const isBinary = buffer.byteLength === expectedBinarySize && triCount > 0 && triCount < 10000000;
 
     if (!isBinary) {
         const text = new TextDecoder().decode(buffer);
@@ -213,6 +237,9 @@ function parseSTL(buffer) {
 }
 
 function parseSTLAscii(text) {
+    if (!text || typeof text !== 'string') {
+        throw new Error('Invalid ASCII STL data');
+    }
     const vertices = [], faces = [];
     const vertRe = /vertex\s+([\d.eE+\-]+)\s+([\d.eE+\-]+)\s+([\d.eE+\-]+)/g;
     let match;
@@ -226,6 +253,9 @@ function parseSTLAscii(text) {
 }
 
 function parsePLY(text) {
+    if (!text || typeof text !== 'string') {
+        throw new Error('Invalid PLY data');
+    }
     const lines = text.split('\n');
     let vertexCount = 0, faceCount = 0;
     let headerEnd = 0;
@@ -270,6 +300,7 @@ function parsePLY(text) {
         if (i >= lines.length) break;
         const parts = lines[i].trim().split(/\s+/).map(Number);
         const count = parts[0];
+        // Fan triangulation: triangle fan from parts[1]
         for (let j = 1; j < count - 1; j++) {
             faces.push([parts[1], parts[j + 1], parts[j + 2]]);
         }
@@ -291,11 +322,16 @@ function apply3DCompression() {
 // cell to their centroid, then rebuilds faces.
 
 function meshSimplify(data, strength) {
+    if (!data || !data.vertices) {
+        throw new Error('Invalid mesh data');
+    }
     const { vertices, faces, colors, normals } = data;
     if (vertices.length === 0) return data;
 
     // Grid resolution: higher strength = coarser grid = more reduction
-    const gridRes = Math.max(4, Math.round(64 * (1 - strength)));
+    // strength is 0-100, normalize to 0-1
+    const strengthNorm = strength > 1 ? strength / 100 : strength;
+    const gridRes = Math.max(4, Math.round(64 * (1 - strengthNorm)));
 
     // Compute bounding box
     let minX = Infinity, minY = Infinity, minZ = Infinity;
@@ -363,10 +399,15 @@ function meshSimplify(data, strength) {
 // Groups points into voxel cells, keeps centroid of each cell.
 
 function voxelDecimate(data, strength) {
+    if (!data || !data.vertices) {
+        throw new Error('Invalid point cloud data');
+    }
     const { vertices, colors } = data;
     if (vertices.length === 0) return data;
 
-    const gridRes = Math.max(4, Math.round(128 * (1 - strength)));
+    // strength is 0-100, normalize to 0-1
+    const strengthNorm = strength > 1 ? strength / 100 : strength;
+    const gridRes = Math.max(4, Math.round(128 * (1 - strengthNorm)));
 
     let minX = Infinity, minY = Infinity, minZ = Infinity;
     let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
@@ -673,6 +714,9 @@ function apply3DPreset(presetName) {
 // Preserves geometry better than vertex clustering
 
 function meshSimplifyQEM(data, strength) {
+    if (!data || !data.vertices) {
+        throw new Error('Invalid mesh data for QEM');
+    }
     const { vertices, faces, colors, normals } = data;
     
     if (vertices.length === 0) return data;
@@ -681,8 +725,8 @@ function meshSimplifyQEM(data, strength) {
     original3DMesh = JSON.parse(JSON.stringify({ vertices, faces, colors, normals }));
     
     // Target vertex count based on strength (0-100%)
-    const targetReduction = strength / 100;
-    const targetVertices = Math.max(4, Math.ceil(vertices.length * (1 - targetReduction)));
+    const strengthNorm = strength > 1 ? strength / 100 : strength;
+    const targetVertices = Math.max(4, Math.ceil(vertices.length * (1 - strengthNorm)));
     
     // Use QEM if available, fall back to clustering for large meshes
     if (vertices.length > 100000) {
@@ -700,19 +744,26 @@ function meshSimplifyQEM(data, strength) {
 
 // QEM Simplification Implementation
 function qemSimplification(data, targetVertexCount) {
+    if (!data || !data.vertices || !data.faces) {
+        throw new Error('Invalid data for QEM simplification');
+    }
     let { vertices, faces, colors, normals } = data;
     
     if (vertices.length <= targetVertexCount) {
         return { ...data, vertices, faces, colors, normals };
     }
     
+    if (targetVertexCount < 4) {
+        throw new Error('Target vertex count too low (minimum 4)');
+    }
+    
     // Build vertex-to-faces map
     const vertexFaces = Array(vertices.length).fill(null).map(() => []);
     for (let faceIdx = 0; faceIdx < faces.length; faceIdx++) {
         const [a, b, c] = faces[faceIdx];
-        vertexFaces[a].push(faceIdx);
-        vertexFaces[b].push(faceIdx);
-        vertexFaces[c].push(faceIdx);
+        if (a >= 0 && a < vertices.length) vertexFaces[a].push(faceIdx);
+        if (b >= 0 && b < vertices.length) vertexFaces[b].push(faceIdx);
+        if (c >= 0 && c < vertices.length) vertexFaces[c].push(faceIdx);
     }
     
     // Compute initial quadric for each vertex
@@ -733,7 +784,10 @@ function qemSimplification(data, targetVertexCount) {
     const remapped = new Map();
     
     // Collapse edges until target reached
-    while (remaining.size > targetVertexCount && edgeList.length > 0) {
+    let iterations = 0;
+    const maxIterations = vertices.length * 2;
+    while (remaining.size > targetVertexCount && edgeList.length > 0 && iterations < maxIterations) {
+        iterations++;
         let bestError = Infinity;
         let bestEdgeIdx = -1;
         let bestPos = null;
@@ -795,9 +849,10 @@ function qemSimplification(data, targetVertexCount) {
     // Remap faces
     const newFaces = [];
     for (const [a, b, c] of faces) {
-        const ua = remapped.get(a) || a;
-        const ub = remapped.get(b) || b;
-        const uc = remapped.get(c) || c;
+        // Use nullish coalescing to correctly handle index 0
+        const ua = remapped.has(a) ? remapped.get(a) : a;
+        const ub = remapped.has(b) ? remapped.get(b) : b;
+        const uc = remapped.has(c) ? remapped.get(c) : c;
         
         const na = vertexMap.get(ua);
         const nb = vertexMap.get(ub);
@@ -957,6 +1012,10 @@ function calculateHausdorffDistance(original, compressed) {
         return 0;
     }
     
+    if (!Array.isArray(original.vertices) || !Array.isArray(compressed.vertices)) {
+        return 0;
+    }
+    
     const origVerts = original.vertices;
     const compVerts = compressed.vertices;
     
@@ -994,7 +1053,11 @@ function calculateHausdorffDistance(original, compressed) {
 
 // ─── Quality Metrics: RMS Position Error ────────────────────
 function calculateRMSError(original, compressed) {
-    if (!original || !compressed || !original.vertices) {
+    if (!original || !compressed || !original.vertices || !compressed.vertices) {
+        return 0;
+    }
+    
+    if (!Array.isArray(original.vertices) || !Array.isArray(compressed.vertices)) {
         return 0;
     }
     
@@ -1036,6 +1099,10 @@ function calculateNormalDeviation(original, compressed) {
         return 0;
     }
     
+    if (!Array.isArray(original.normals)) {
+        return 0;
+    }
+    
     const origNormals = original.normals;
     const compNormals = compressed.normals || [];
     
@@ -1066,7 +1133,7 @@ function calculateNormalDeviation(original, compressed) {
 
 // ─── Quality Metrics: Bounding Box & Volume ────────────────
 function calculateBoundingBox(vertices) {
-    if (!vertices || vertices.length === 0) {
+    if (!vertices || !Array.isArray(vertices) || vertices.length === 0) {
         return { min: [0, 0, 0], max: [0, 0, 0], size: [0, 0, 0] };
     }
     
@@ -1088,7 +1155,9 @@ function calculateBoundingBox(vertices) {
 }
 
 function calculateMeshVolume(vertices, faces) {
-    if (!faces || faces.length === 0) return 0;
+    if (!vertices || !Array.isArray(vertices) || !faces || !Array.isArray(faces) || faces.length === 0) {
+        return 0;
+    }
     
     let volume = 0;
     
@@ -1109,6 +1178,11 @@ function calculateMeshVolume(vertices, faces) {
 
 // ─── Enhanced 3D Metrics Display ────────────────────────────
 function calculate3DMetricsEnhanced(original, compressed, elapsed) {
+    if (!original || !compressed) {
+        console.warn('Invalid data for metrics calculation');
+        return;
+    }
+    
     const origSize = original3DFileSize || estimateSize(original);
     const compSize = estimateSize(compressed);
     
@@ -1170,6 +1244,12 @@ function calculate3DMetricsEnhanced(original, compressed, elapsed) {
 
 // Calculate overall quality score
 function calculateQualityScore(hausdorff, rms, normalDev, volumeChange) {
+    // Validate inputs
+    if (typeof hausdorff !== 'string' && typeof hausdorff !== 'number') hausdorff = 0;
+    if (typeof rms !== 'string' && typeof rms !== 'number') rms = 0;
+    if (typeof normalDev !== 'number') normalDev = 0;
+    if (typeof volumeChange !== 'string' && typeof volumeChange !== 'number') volumeChange = 0;
+    
     // Score based on metrics (0-100, higher is better)
     let score = 100;
     
@@ -1199,6 +1279,11 @@ function calculateQualityScore(hausdorff, rms, normalDev, volumeChange) {
 function apply3DCompressionEnhanced() {
     if (!current3DData) {
         showError('No 3D file loaded.');
+        return;
+    }
+    
+    if (!current3DData.vertices || current3DData.vertices.length === 0) {
+        showError('Invalid 3D data: no vertices found.');
         return;
     }
 
