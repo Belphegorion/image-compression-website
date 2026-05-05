@@ -207,15 +207,11 @@ const handleDragLeave = (e) => {
 };
 
 /**
- * Handle drop event with modern syntax
+ * Handle drop event
  */
-const handleDrop = (e) => {
-    uploadArea.classList.remove('dragover');
-}
-
 function handleDrop(e) {
     e.preventDefault();
-    uploadArea.classList.remove('dragover');
+    uploadArea?.classList.remove('dragover');
     
     if (!e.dataTransfer || !e.dataTransfer.files) return;
     const files = e.dataTransfer.files;
