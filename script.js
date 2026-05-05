@@ -1,4 +1,100 @@
+// ==========================================
+// Modern Frontend - ES6+ Initialization
+// ==========================================
+
+/**
+ * Initialize Dark Mode Support
+ * Reads user preference and applies theme
+ */
+const initializeTheme = () => {
+    const themeToggle = document.getElementById('themeToggle');
+    const htmlElement = document.documentElement;
+    
+    // Check for saved preference or system preference
+    const savedTheme = localStorage.getItem('theme') || 
+                      (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    
+    htmlElement.setAttribute('data-theme', savedTheme);
+    updateThemeIcon(savedTheme);
+    
+    // Theme toggle handler
+    themeToggle?.addEventListener('click', () => {
+        const currentTheme = htmlElement.getAttribute('data-theme');
+        const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+        htmlElement.setAttribute('data-theme', newTheme);
+        localStorage.setItem('theme', newTheme);
+        updateThemeIcon(newTheme);
+    });
+};
+
+/**
+ * Update theme icon based on current theme
+ */
+const updateThemeIcon = (theme) => {
+    const themeToggle = document.getElementById('themeToggle');
+    if (themeToggle) {
+        themeToggle.innerHTML = theme === 'dark' ? '☀️' : '🌙';
+    }
+};
+
+/**
+ * Initialize keyboard navigation and accessibility features
+ */
+const initializeAccessibility = () => {
+    // Handle upload area keyboard activation
+    const uploadArea = document.getElementById('uploadArea');
+    uploadArea?.addEventListener('keypress', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            document.getElementById('fileInput')?.click();
+        }
+    });
+
+    // Handle batch upload area keyboard activation
+    const batchUploadArea = document.getElementById('batchUploadArea');
+    batchUploadArea?.addEventListener('keypress', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            document.getElementById('batchFileInput')?.click();
+        }
+    });
+};
+
+/**
+ * Modern modal/notification system
+ */
+const showNotification = (message, type = 'success', duration = 3000) => {
+    // Remove existing notification if any
+    const existingNotification = document.querySelector('.notification');
+    existingNotification?.remove();
+
+    const notification = document.createElement('div');
+    notification.className = `notification ${type}`;
+    notification.setAttribute('role', 'alert');
+    notification.setAttribute('aria-live', 'assertive');
+    notification.textContent = message;
+
+    document.body.appendChild(notification);
+
+    setTimeout(() => {
+        notification.remove();
+    }, duration);
+};
+
+// Initialize on DOM ready
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+        initializeTheme();
+        initializeAccessibility();
+    });
+} else {
+    initializeTheme();
+    initializeAccessibility();
+}
+
+// ==========================================
 // Global variables
+// ==========================================
 let originalImage = null;
 let originalImageData = null;
 let originalFileSize = 0;
@@ -53,31 +149,67 @@ if (!uploadArea || !fileInput || !comparisonSection || !originalCanvas || !compr
     throw new Error('Required DOM elements not found');
 }
 
-// Event Listeners
-uploadArea.addEventListener('click', () => fileInput.click());
-uploadArea.addEventListener('dragover', handleDragOver);
-uploadArea.addEventListener('dragleave', handleDragLeave);
-uploadArea.addEventListener('drop', handleDrop);
-fileInput.addEventListener('change', handleFileSelect);
-compressionType.addEventListener('change', handleCompressionTypeChange);
-qualitySlider.addEventListener('input', updateQualityValue);
-resizePercent.addEventListener('input', updateResizeValue);
-compressBtn.addEventListener('click', compressImageWithProgress);
-decompressBtn.addEventListener('click', decompressImageWithProgress);
-resetBtn.addEventListener('click', resetApp);
-downloadBtn.addEventListener('click', downloadCompressedImage);
-compressModeBtn.addEventListener('click', () => switchMode('compress'));
-decompressModeBtn.addEventListener('click', () => switchMode('decompress'));
-threedModeBtn.addEventListener('click', () => switchMode('3d'));
+// ==========================================
+// Modern Event Listeners Setup
+// ==========================================
+const setupEventListeners = () => {
+    // Upload handlers
+    uploadArea?.addEventListener('click', () => fileInput?.click());
+    uploadArea?.addEventListener('dragover', handleDragOver);
+    uploadArea?.addEventListener('dragleave', handleDragLeave);
+    uploadArea?.addEventListener('drop', handleDrop);
+    fileInput?.addEventListener('change', handleFileSelect);
+    
+    // Compression controls
+    compressionType?.addEventListener('change', handleCompressionTypeChange);
+    qualitySlider?.addEventListener('input', updateQualityValue);
+    resizePercent?.addEventListener('input', updateResizeValue);
+    
+    // Action buttons
+    compressBtn?.addEventListener('click', compressImageWithProgress);
+    decompressBtn?.addEventListener('click', decompressImageWithProgress);
+    resetBtn?.addEventListener('click', resetApp);
+    downloadBtn?.addEventListener('click', downloadCompressedImage);
+    
+    // Mode switching
+    compressModeBtn?.addEventListener('click', () => switchMode('compress'));
+    decompressModeBtn?.addEventListener('click', () => switchMode('decompress'));
+    threedModeBtn?.addEventListener('click', () => switchMode('3d'));
+};
 
-// Drag and Drop Handlers
-function handleDragOver(e) {
-    e.preventDefault();
-    uploadArea.classList.add('dragover');
+// Initialize event listeners when DOM is ready
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', setupEventListeners);
+} else {
+    setupEventListeners();
 }
 
-function handleDragLeave(e) {
+// ==========================================
+// Drag and Drop Handlers (Modern)
+// ==========================================
+
+/**
+ * Handle dragover event with modern syntax
+ */
+const handleDragOver = (e) => {
     e.preventDefault();
+    e.stopPropagation();
+    uploadArea?.classList.add('dragover');
+};
+
+/**
+ * Handle dragleave event with modern syntax
+ */
+const handleDragLeave = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    uploadArea?.classList.remove('dragover');
+};
+
+/**
+ * Handle drop event with modern syntax
+ */
+const handleDrop = (e) => {
     uploadArea.classList.remove('dragover');
 }
 
