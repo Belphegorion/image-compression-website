@@ -23,75 +23,78 @@
         <span class="auth-logo-sub">Image Compression Lab</span>
       </div>
     </div>
-    <div class="auth-copy">
-      <p id="authCopyText">Sign in to access your saved compression sessions, download history, and personalized settings.</p>
-    </div>
-
-    <!-- Tabs -->
     <div class="auth-tabs" role="tablist" aria-label="Authentication options">
-      <button type="button" class="auth-tab active" id="loginTab" role="tab" aria-selected="true">Sign In</button>
-      <button type="button" class="auth-tab" id="registerTab" role="tab" aria-selected="false">Sign Up</button>
+      <button type="button" class="auth-tab" id="loginTab" role="tab" aria-selected="false">Sign In</button>
+      <button type="button" class="auth-tab active" id="registerTab" role="tab" aria-selected="true">Sign Up</button>
     </div>
 
-    <!-- Login Form -->
-    <form id="loginForm" class="auth-form">
-      <div class="auth-form-head">
+    <section class="auth-page" id="loginPage" hidden>
+      <div class="auth-page-head">
         <h2>Welcome back</h2>
-        <p class="auth-form-note">Enter your username or email and password to continue.</p>
+        <p>Sign in to access your saved compression sessions, download history, and personalized settings.</p>
       </div>
-      <div class="auth-field">
-        <label for="loginUser">Username or email</label>
-        <input type="text" id="loginUser" placeholder="name@example.com" autocomplete="username" required />
-      </div>
-      <div class="auth-field">
-        <label for="loginPass">Password</label>
-        <div class="auth-input-wrap">
-          <input type="password" id="loginPass" placeholder="••••••••" autocomplete="current-password" required />
-          <button type="button" class="toggle-pass" data-toggle-input="loginPass" aria-label="Show password">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-          </button>
+      <form id="loginForm" class="auth-form">
+        <div class="auth-field">
+          <label for="loginUser">Username or email</label>
+          <input type="text" id="loginUser" placeholder="name@example.com" autocomplete="username" required />
         </div>
+        <div class="auth-field">
+          <label for="loginPass">Password</label>
+          <div class="auth-input-wrap">
+            <input type="password" id="loginPass" placeholder="••••••••" autocomplete="current-password" required />
+            <button type="button" class="toggle-pass" data-toggle-input="loginPass" aria-label="Show password">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="auth-error" id="loginError" hidden></div>
+        <button type="submit" class="auth-btn" id="loginBtn">
+          <span class="btn-text">Sign In</span>
+          <span class="btn-loader" hidden></span>
+        </button>
+      </form>
+      <div class="auth-page-footer">
+        <span>New here?</span>
+        <button type="button" class="auth-link-btn" id="showRegisterLink">Create an account</button>
       </div>
-      <div class="auth-error" id="loginError" hidden></div>
-      <button type="submit" class="auth-btn" id="loginBtn">
-        <span class="btn-text">Sign In</span>
-        <span class="btn-loader" hidden></span>
-      </button>
-      <p class="auth-switch">New here? <a href="#" id="showRegisterLink">Create an account</a></p>
-    </form>
+    </section>
 
-    <!-- Register Form -->
-    <form id="registerForm" class="auth-form" hidden>
-      <div class="auth-form-head">
+    <section class="auth-page" id="registerPage">
+      <div class="auth-page-head">
         <h2>Create your account</h2>
-        <p class="auth-form-note">Register for free to save your compression history and download results anytime.</p>
+        <p>Register for free to save your compression history, manage downloads, and personalize your workflow.</p>
       </div>
-      <div class="auth-field">
-        <label for="regUser">Username</label>
-        <input type="text" id="regUser" placeholder="myusername" autocomplete="username" minlength="3" maxlength="30" required />
-        <span class="auth-hint">3–30 chars, letters/numbers/underscores only</span>
-      </div>
-      <div class="auth-field">
-        <label for="regEmail">Email</label>
-        <input type="email" id="regEmail" placeholder="your@email.com" autocomplete="email" required />
-      </div>
-      <div class="auth-field">
-        <label for="regPass">Password</label>
-        <div class="auth-input-wrap">
-          <input type="password" id="regPass" placeholder="Min. 8 characters" autocomplete="new-password" minlength="8" required />
-          <button type="button" class="toggle-pass" data-toggle-input="regPass" aria-label="Show password">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-          </button>
+      <form id="registerForm" class="auth-form">
+        <div class="auth-field">
+          <label for="regUser">Username</label>
+          <input type="text" id="regUser" placeholder="myusername" autocomplete="username" minlength="3" maxlength="30" required />
+          <span class="auth-hint">3–30 chars, letters/numbers/underscores only</span>
         </div>
-        <div class="password-strength" id="passStrength"></div>
+        <div class="auth-field">
+          <label for="regEmail">Email</label>
+          <input type="email" id="regEmail" placeholder="your@email.com" autocomplete="email" required />
+        </div>
+        <div class="auth-field">
+          <label for="regPass">Password</label>
+          <div class="auth-input-wrap">
+            <input type="password" id="regPass" placeholder="Min. 8 characters" autocomplete="new-password" minlength="8" required />
+            <button type="button" class="toggle-pass" data-toggle-input="regPass" aria-label="Show password">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <div class="password-strength" id="passStrength"></div>
+        </div>
+        <div class="auth-error" id="registerError" hidden></div>
+        <button type="submit" class="auth-btn" id="registerBtn">
+          <span class="btn-text">Create Account</span>
+          <span class="btn-loader" hidden></span>
+        </button>
+      </form>
+      <div class="auth-page-footer">
+        <span>Already a member?</span>
+        <button type="button" class="auth-link-btn" id="showLoginLink">Sign in</button>
       </div>
-      <div class="auth-error" id="registerError" hidden></div>
-      <button type="submit" class="auth-btn" id="registerBtn">
-        <span class="btn-text">Create Account</span>
-        <span class="btn-loader" hidden></span>
-      </button>
-      <p class="auth-switch">Already a member? <a href="#" id="showLoginLink">Sign in</a></p>
-    </form>
+    </section>
 
   </div>
 </div>

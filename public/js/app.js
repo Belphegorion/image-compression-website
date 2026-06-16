@@ -77,6 +77,8 @@ window.addEventListener('DOMContentLoaded', async () => {
 function showAuth() {
   document.getElementById('authOverlay').hidden = false;
   document.getElementById('app').hidden = true;
+  const initialPage = location.hash === '#login' ? 'login' : 'register';
+  showAuthPage(initialPage, false);
 }
 
 function showApp() {
@@ -92,21 +94,18 @@ function setUser(user) {
   av.textContent = user.username[0].toUpperCase();
 }
 
-function showAuthTab(tab) {
-  document.getElementById('loginForm').hidden   = tab !== 'login';
-  document.getElementById('registerForm').hidden = tab !== 'register';
-  document.getElementById('loginTab').classList.toggle('active',    tab === 'login');
-  document.getElementById('registerTab').classList.toggle('active', tab === 'register');
-  document.getElementById('loginTab').setAttribute('aria-selected', tab === 'login');
-  document.getElementById('registerTab').setAttribute('aria-selected', tab === 'register');
+function showAuthPage(page, updateHash = true) {
+  const isLogin = page === 'login';
+  document.getElementById('loginPage').hidden = !isLogin;
+  document.getElementById('registerPage').hidden = isLogin;
+  document.getElementById('loginTab').classList.toggle('active', isLogin);
+  document.getElementById('registerTab').classList.toggle('active', !isLogin);
+  document.getElementById('loginTab').setAttribute('aria-selected', isLogin);
+  document.getElementById('registerTab').setAttribute('aria-selected', !isLogin);
   document.getElementById('loginError').hidden    = true;
   document.getElementById('registerError').hidden = true;
-
-  const copyEl = document.getElementById('authCopyText');
-  if (copyEl) {
-    copyEl.textContent = tab === 'login'
-      ? 'Sign in to access your saved compression sessions, download history, and personalized settings.'
-      : 'Create a free account to save your compression history, manage downloads, and personalize your workflow.';
+  if (updateHash) {
+    history.replaceState(null, '', isLogin ? '#login' : '#signup');
   }
 }
 
@@ -318,12 +317,12 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   handleAlgorithmChange(); // init controls
 
-  document.getElementById('loginTab')?.addEventListener('click', () => showAuthTab('login'));
-  document.getElementById('registerTab')?.addEventListener('click', () => showAuthTab('register'));
+  document.getElementById('loginTab')?.addEventListener('click', () => showAuthPage('login'));
+  document.getElementById('registerTab')?.addEventListener('click', () => showAuthPage('register'));
   document.getElementById('loginForm')?.addEventListener('submit', handleLogin);
   document.getElementById('registerForm')?.addEventListener('submit', handleRegister);
-  document.getElementById('showRegisterLink')?.addEventListener('click', (e) => { e.preventDefault(); showAuthTab('register'); });
-  document.getElementById('showLoginLink')?.addEventListener('click', (e) => { e.preventDefault(); showAuthTab('login'); });
+  document.getElementById('showRegisterLink')?.addEventListener('click', (e) => { e.preventDefault(); showAuthPage('register'); });
+  document.getElementById('showLoginLink')?.addEventListener('click', (e) => { e.preventDefault(); showAuthPage('login'); });
   document.querySelectorAll('[data-toggle-input]').forEach(btn => {
     btn.addEventListener('click', () => togglePass(btn.dataset.toggleInput, btn));
   });
@@ -368,6 +367,27 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('viewHistoryBtn')?.addEventListener('click', () => navigateTo('history'));
   document.getElementById('historyFilter')?.addEventListener('change', loadHistory);
   document.getElementById('clearHistoryBtn')?.addEventListener('click', clearAllHistory);
+
+  const historyList = document.getElementById('historyList');
+  const downloadsList = document.getElementById('downloadsList');
+
+  const handleListAction = (event) => {
+    const button = event.target.closest('button[data-action]');
+    if (!button) return;
+    const action = button.dataset.action;
+    const id = button.dataset.id;
+    if (!action || !id) return;
+
+    event.preventDefault();
+    if (action === 'download') {
+      downloadHistoryItem(id, button.dataset.originalName || 'file');
+    } else if (action === 'delete') {
+      deleteHistoryItem(id);
+    }
+  };
+
+  historyList?.addEventListener('click', handleListAction);
+  downloadsList?.addEventListener('click', handleListAction);
 });
 
 function loadFile(file) {
@@ -596,8 +616,8 @@ async function loadHistory(reset = false) {
         <span class="history-meta">${escHtml(item.compression_ratio)}:1</span>
         <span class="history-time">${formatDate(item.created_at)}</span>
         <div class="history-actions">
-          ${item.download_url ? `<button class="btn btn-success btn-sm" onclick="downloadHistoryItem('${escHtml(item.id)}','${escHtml(item.original_name)}')">↓</button>` : ''}
-          <button class="btn btn-ghost btn-sm" onclick="deleteHistoryItem('${escHtml(item.id)}')">🗑</button>
+          ${item.download_url ? `<button class="btn btn-success btn-sm" data-action="download" data-id="${escHtml(item.id)}" data-original-name="${escHtml(item.original_name)}">↓</button>` : ''}
+          <button class="btn btn-ghost btn-sm" data-action="delete" data-id="${escHtml(item.id)}">🗑</button>
         </div>
       </div>
     `).join('');
@@ -720,7 +740,7 @@ async function loadDownloads() {
           <div class="download-meta">${escHtml(item.algorithm.toUpperCase())} · ${formatBytes(item.originalSize)} → ${formatBytes(item.compressedSize)} · ${formatDate(item.createdAt)}</div>
         </div>
         <span class="download-saving">${escHtml(item.spaceSaving)}</span>
-        <button class="btn btn-success btn-sm" onclick="downloadHistoryItem('${escHtml(item.id)}','${escHtml(item.originalName)}')">
+        <button class="btn btn-success btn-sm" data-action="download" data-id="${escHtml(item.id)}" data-original-name="${escHtml(item.originalName)}">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           Download
         </button>
