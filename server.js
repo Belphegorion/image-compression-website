@@ -8,10 +8,6 @@ const fs       = require('fs');
 const os       = require('os');
 const { v4: uuidv4 } = require('uuid');
 
-const auth     = require('./backend/auth');
-const { compress } = require('./backend/compressors');
-const history  = require('./backend/historyManager');
-
 const app  = express();
 const PORT = process.env.PORT || 3000;
 
@@ -19,6 +15,7 @@ const PORT = process.env.PORT || 3000;
 
 const DEFAULT_DATA_DIR = process.env.DATA_DIR || (process.env.VERCEL ? path.join(os.tmpdir(), 'compress-compare-data') : path.join(__dirname, 'data'));
 const DATA_DIR = path.resolve(DEFAULT_DATA_DIR);
+process.env.DATA_DIR = DATA_DIR;
 const UPLOADS_DIR   = path.join(DATA_DIR, 'uploads');
 const DOWNLOADS_DIR = path.join(DATA_DIR, 'downloads');
 [DATA_DIR, UPLOADS_DIR, DOWNLOADS_DIR].forEach(d => {
@@ -26,6 +23,10 @@ const DOWNLOADS_DIR = path.join(DATA_DIR, 'downloads');
     fs.mkdirSync(d, { recursive: true });
   }
 });
+
+const auth     = require('./backend/auth');
+const { compress } = require('./backend/compressors');
+const history  = require('./backend/historyManager');
 
 // ── Middleware ─────────────────────────────────────────────────────────────
 
