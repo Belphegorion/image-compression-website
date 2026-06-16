@@ -24,13 +24,13 @@
       </div>
     </div>
     <div class="auth-copy">
-      <p>Sign in to access your saved compression sessions, download history, and personalized settings.</p>
+      <p id="authCopyText">Sign in to access your saved compression sessions, download history, and personalized settings.</p>
     </div>
 
     <!-- Tabs -->
-    <div class="auth-tabs">
-      <button class="auth-tab active" id="loginTab">Sign In</button>
-      <button class="auth-tab" id="registerTab">Sign Up</button>
+    <div class="auth-tabs" role="tablist" aria-label="Authentication options">
+      <button type="button" class="auth-tab active" id="loginTab" role="tab" aria-selected="true">Sign In</button>
+      <button type="button" class="auth-tab" id="registerTab" role="tab" aria-selected="false">Sign Up</button>
     </div>
 
     <!-- Login Form -->

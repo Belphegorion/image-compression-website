@@ -97,8 +97,17 @@ function showAuthTab(tab) {
   document.getElementById('registerForm').hidden = tab !== 'register';
   document.getElementById('loginTab').classList.toggle('active',    tab === 'login');
   document.getElementById('registerTab').classList.toggle('active', tab === 'register');
+  document.getElementById('loginTab').setAttribute('aria-selected', tab === 'login');
+  document.getElementById('registerTab').setAttribute('aria-selected', tab === 'register');
   document.getElementById('loginError').hidden    = true;
   document.getElementById('registerError').hidden = true;
+
+  const copyEl = document.getElementById('authCopyText');
+  if (copyEl) {
+    copyEl.textContent = tab === 'login'
+      ? 'Sign in to access your saved compression sessions, download history, and personalized settings.'
+      : 'Create a free account to save your compression history, manage downloads, and personalize your workflow.';
+  }
 }
 
 async function handleLogin(e) {
