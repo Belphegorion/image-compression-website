@@ -396,11 +396,13 @@ function getMime(algorithm) {
 
 // ── Start ──────────────────────────────────────────────────────────────────
 
-app.listen(PORT, () => {
-  console.log(`\n  ╔═══════════════════════════════════════╗`);
-  console.log(`  ║  Compress & Compare Server            ║`);
-  console.log(`  ║  http://localhost:${PORT}               ║`);
-  console.log(`  ╚═══════════════════════════════════════╝\n`);
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`\n  ╔═══════════════════════════════════════╗`);
+    console.log(`  ║  Compress & Compare Server            ║`);
+    console.log(`  ║  http://localhost:${PORT}               ║`);
+    console.log(`  ╚═══════════════════════════════════════╝\n`);
+  });
+}
 
 module.exports = app;

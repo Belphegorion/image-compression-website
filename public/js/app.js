@@ -6,7 +6,16 @@
 'use strict';
 
 // ── API Base ───────────────────────────────────────────────────────────────
-const API = '/api';
+const API = (() => {
+  const backendPort = '3000';
+  if (window.location.protocol === 'file:') {
+    return `http://localhost:${backendPort}/api`;
+  }
+  if ((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') && window.location.port && window.location.port !== backendPort) {
+    return `http://localhost:${backendPort}/api`;
+  }
+  return '/api';
+})();
 
 // ── State ──────────────────────────────────────────────────────────────────
 let currentUser   = null;
