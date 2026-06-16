@@ -265,7 +265,7 @@ function handleAlgorithmChange() {
   show('colorsGroup',  algo === 'color_quantize');
 }
 
-function applyPreset(preset) {
+function applyPreset(preset, button) {
   const presets = {
     web:   { algo: 'webp',    quality: 82, scale: 100 },
     thumb: { algo: 'resize',  quality: 75, scale: 30  },
@@ -281,7 +281,7 @@ function applyPreset(preset) {
   document.getElementById('scaleVal').textContent = p.scale;
   handleAlgorithmChange();
   document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
-  event.target.classList.add('active');
+  if (button) button.classList.add('active');
 }
 
 // ── File drop handlers ─────────────────────────────────────────────────────
@@ -308,6 +308,57 @@ document.addEventListener('DOMContentLoaded', () => {
     if (file) loadFile(file);
   });
   handleAlgorithmChange(); // init controls
+
+  document.getElementById('loginTab')?.addEventListener('click', () => showAuthTab('login'));
+  document.getElementById('registerTab')?.addEventListener('click', () => showAuthTab('register'));
+  document.getElementById('loginForm')?.addEventListener('submit', handleLogin);
+  document.getElementById('registerForm')?.addEventListener('submit', handleRegister);
+  document.getElementById('showRegisterLink')?.addEventListener('click', (e) => { e.preventDefault(); showAuthTab('register'); });
+  document.getElementById('showLoginLink')?.addEventListener('click', (e) => { e.preventDefault(); showAuthTab('login'); });
+  document.querySelectorAll('[data-toggle-input]').forEach(btn => {
+    btn.addEventListener('click', () => togglePass(btn.dataset.toggleInput, btn));
+  });
+  document.getElementById('homeLogo')?.addEventListener('click', (e) => { e.preventDefault(); navigateTo('compress'); });
+  document.querySelectorAll('.nav-tab').forEach(tab => tab.addEventListener('click', () => navigateTo(tab.dataset.page)));
+  document.getElementById('themeBtn')?.addEventListener('click', toggleTheme);
+  document.getElementById('logoutBtn')?.addEventListener('click', handleLogout);
+
+  const uploadArea = document.getElementById('uploadArea');
+  if (uploadArea && fi) {
+    uploadArea.addEventListener('click', () => fi.click());
+    uploadArea.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        fi.click();
+      }
+    });
+    uploadArea.addEventListener('dragover', handleDragOver);
+    uploadArea.addEventListener('dragleave', handleDragLeave);
+    uploadArea.addEventListener('drop', handleDrop);
+  }
+
+  document.getElementById('algorithmSelect')?.addEventListener('change', handleAlgorithmChange);
+  document.getElementById('qualitySlider')?.addEventListener('input', (e) => {
+    document.getElementById('qualityVal').textContent = e.target.value;
+  });
+  document.getElementById('scaleSlider')?.addEventListener('input', (e) => {
+    document.getElementById('scaleVal').textContent = e.target.value;
+  });
+  document.getElementById('kSlider')?.addEventListener('input', (e) => {
+    document.getElementById('kVal').textContent = e.target.value;
+  });
+  document.getElementById('colorsSlider')?.addEventListener('input', (e) => {
+    document.getElementById('colorsVal').textContent = e.target.value;
+  });
+  document.querySelectorAll('.preset-btn').forEach(button => {
+    button.addEventListener('click', () => applyPreset(button.dataset.preset, button));
+  });
+  document.getElementById('compressBtn')?.addEventListener('click', doCompress);
+  document.getElementById('downloadBtn')?.addEventListener('click', downloadResult);
+  document.getElementById('resetCompressBtn')?.addEventListener('click', resetCompress);
+  document.getElementById('viewHistoryBtn')?.addEventListener('click', () => navigateTo('history'));
+  document.getElementById('historyFilter')?.addEventListener('change', loadHistory);
+  document.getElementById('clearHistoryBtn')?.addEventListener('click', clearAllHistory);
 });
 
 function loadFile(file) {

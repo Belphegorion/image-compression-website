@@ -23,24 +23,31 @@
         <span class="auth-logo-sub">Image Compression Lab</span>
       </div>
     </div>
+    <div class="auth-copy">
+      <p>Sign in to access your saved compression sessions, download history, and personalized settings.</p>
+    </div>
 
     <!-- Tabs -->
     <div class="auth-tabs">
-      <button class="auth-tab active" id="loginTab" onclick="showAuthTab('login')">Sign In</button>
-      <button class="auth-tab" id="registerTab" onclick="showAuthTab('register')">Sign Up</button>
+      <button class="auth-tab active" id="loginTab">Sign In</button>
+      <button class="auth-tab" id="registerTab">Sign Up</button>
     </div>
 
     <!-- Login Form -->
-    <form id="loginForm" class="auth-form" onsubmit="handleLogin(event)">
+    <form id="loginForm" class="auth-form">
+      <div class="auth-form-head">
+        <h2>Welcome back</h2>
+        <p class="auth-form-note">Enter your username or email and password to continue.</p>
+      </div>
       <div class="auth-field">
-        <label for="loginUser">Username or Email</label>
-        <input type="text" id="loginUser" placeholder="your@email.com" autocomplete="username" required />
+        <label for="loginUser">Username or email</label>
+        <input type="text" id="loginUser" placeholder="name@example.com" autocomplete="username" required />
       </div>
       <div class="auth-field">
         <label for="loginPass">Password</label>
         <div class="auth-input-wrap">
           <input type="password" id="loginPass" placeholder="••••••••" autocomplete="current-password" required />
-          <button type="button" class="toggle-pass" onclick="togglePass('loginPass', this)" aria-label="Show password">
+          <button type="button" class="toggle-pass" data-toggle-input="loginPass" aria-label="Show password">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
           </button>
         </div>
@@ -50,11 +57,15 @@
         <span class="btn-text">Sign In</span>
         <span class="btn-loader" hidden></span>
       </button>
-      <p class="auth-switch">No account? <a href="#" onclick="showAuthTab('register')">Sign up free</a></p>
+      <p class="auth-switch">New here? <a href="#" id="showRegisterLink">Create an account</a></p>
     </form>
 
     <!-- Register Form -->
-    <form id="registerForm" class="auth-form" hidden onsubmit="handleRegister(event)">
+    <form id="registerForm" class="auth-form" hidden>
+      <div class="auth-form-head">
+        <h2>Create your account</h2>
+        <p class="auth-form-note">Register for free to save your compression history and download results anytime.</p>
+      </div>
       <div class="auth-field">
         <label for="regUser">Username</label>
         <input type="text" id="regUser" placeholder="myusername" autocomplete="username" minlength="3" maxlength="30" required />
@@ -68,7 +79,7 @@
         <label for="regPass">Password</label>
         <div class="auth-input-wrap">
           <input type="password" id="regPass" placeholder="Min. 8 characters" autocomplete="new-password" minlength="8" required />
-          <button type="button" class="toggle-pass" onclick="togglePass('regPass', this)" aria-label="Show password">
+          <button type="button" class="toggle-pass" data-toggle-input="regPass" aria-label="Show password">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
           </button>
         </div>
@@ -79,7 +90,7 @@
         <span class="btn-text">Create Account</span>
         <span class="btn-loader" hidden></span>
       </button>
-      <p class="auth-switch">Already have an account? <a href="#" onclick="showAuthTab('login')">Sign in</a></p>
+      <p class="auth-switch">Already a member? <a href="#" id="showLoginLink">Sign in</a></p>
     </form>
 
   </div>
@@ -91,7 +102,7 @@
   <!-- HEADER -->
   <header class="hdr">
     <div class="hdr-inner">
-      <a href="#" class="logo" onclick="navigateTo('compress')">
+      <a href="#" class="logo" id="homeLogo">
         <span class="logo-icon">⬡</span>
         <div>
           <span class="logo-title">Compress&amp;Compare</span>
@@ -99,28 +110,28 @@
         </div>
       </a>
       <nav class="nav-tabs" aria-label="Main navigation">
-        <button class="nav-tab active" data-page="compress" onclick="navigateTo('compress')">
+        <button class="nav-tab active" data-page="compress">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="10" y1="14" x2="21" y2="3"/><line x1="3" y1="21" x2="14" y2="10"/></svg>
           Compress
         </button>
-        <button class="nav-tab" data-page="history" onclick="navigateTo('history')">
+        <button class="nav-tab" data-page="history">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.05"/></svg>
           History
         </button>
-        <button class="nav-tab" data-page="downloads" onclick="navigateTo('downloads')">
+        <button class="nav-tab" data-page="downloads">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           Downloads
         </button>
       </nav>
       <div class="hdr-actions">
-        <button class="icon-btn theme-btn" id="themeBtn" onclick="toggleTheme()" title="Toggle theme" aria-label="Toggle light/dark mode">
+        <button class="icon-btn theme-btn" id="themeBtn" title="Toggle theme" aria-label="Toggle light/dark mode">
           <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>
         </button>
         <div class="user-chip" id="userChip">
           <span class="user-avatar" id="userAvatar">?</span>
           <span class="user-name" id="userName">User</span>
-          <button class="icon-btn logout-btn" onclick="handleLogout()" title="Sign out" aria-label="Sign out">
+          <button class="icon-btn logout-btn" id="logoutBtn" title="Sign out" aria-label="Sign out">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
           </button>
         </div>
@@ -135,11 +146,6 @@
       <!-- Upload zone -->
       <section class="upload-zone-wrap" id="uploadSection">
         <div class="upload-zone" id="uploadArea" role="button" tabindex="0"
-             onclick="document.getElementById('fileInput').click()"
-             onkeydown="if(e.key==='Enter')this.click()"
-             ondragover="handleDragOver(event)"
-             ondragleave="handleDragLeave(event)"
-             ondrop="handleDrop(event)"
              aria-label="Click or drag an image to upload">
           <div class="upload-zone-glow"></div>
           <div class="upload-zone-content">
@@ -168,7 +174,7 @@
 
               <div class="ctrl-section">
                 <label class="ctrl-label">Algorithm</label>
-                <select id="algorithmSelect" class="ctrl-select" onchange="handleAlgorithmChange()">
+                <select id="algorithmSelect" class="ctrl-select">
                   <optgroup label="Lossy">
                     <option value="jpeg">JPEG Quality</option>
                     <option value="webp">WebP</option>
@@ -198,8 +204,7 @@
                 <label class="ctrl-label" for="qualitySlider">
                   Quality <span class="ctrl-value" id="qualityVal">80</span>%
                 </label>
-                <input type="range" id="qualitySlider" class="ctrl-range" min="1" max="100" value="80"
-                       oninput="document.getElementById('qualityVal').textContent=this.value" />
+                <input type="range" id="qualitySlider" class="ctrl-range" min="1" max="100" value="80" />
               </div>
 
               <!-- Resize scale -->
@@ -207,8 +212,7 @@
                 <label class="ctrl-label" for="scaleSlider">
                   Scale <span class="ctrl-value" id="scaleVal">50</span>%
                 </label>
-                <input type="range" id="scaleSlider" class="ctrl-range" min="10" max="100" value="50"
-                       oninput="document.getElementById('scaleVal').textContent=this.value" />
+                <input type="range" id="scaleSlider" class="ctrl-range" min="10" max="100" value="50" />
               </div>
 
               <!-- K-means k -->
@@ -216,8 +220,7 @@
                 <label class="ctrl-label" for="kSlider">
                   Colors (k) <span class="ctrl-value" id="kVal">16</span>
                 </label>
-                <input type="range" id="kSlider" class="ctrl-range" min="2" max="64" value="16"
-                       oninput="document.getElementById('kVal').textContent=this.value" />
+                <input type="range" id="kSlider" class="ctrl-range" min="2" max="64" value="16" />
               </div>
 
               <!-- Color quantize palette size -->
@@ -225,22 +228,21 @@
                 <label class="ctrl-label" for="colorsSlider">
                   Palette Size <span class="ctrl-value" id="colorsVal">64</span>
                 </label>
-                <input type="range" id="colorsSlider" class="ctrl-range" min="2" max="256" value="64"
-                       oninput="document.getElementById('colorsVal').textContent=this.value" />
+                <input type="range" id="colorsSlider" class="ctrl-range" min="2" max="256" value="64" />
               </div>
 
               <!-- Presets -->
               <div class="ctrl-section">
                 <label class="ctrl-label">Quick Presets</label>
                 <div class="preset-grid">
-                  <button class="preset-btn" onclick="applyPreset('web')">🌐 Web</button>
-                  <button class="preset-btn" onclick="applyPreset('thumb')">🖼 Thumb</button>
-                  <button class="preset-btn" onclick="applyPreset('hq')">⭐ HQ</button>
-                  <button class="preset-btn" onclick="applyPreset('small')">📦 Tiny</button>
+                  <button class="preset-btn" data-preset="web">🌐 Web</button>
+                  <button class="preset-btn" data-preset="thumb">🖼 Thumb</button>
+                  <button class="preset-btn" data-preset="hq">⭐ HQ</button>
+                  <button class="preset-btn" data-preset="small">📦 Tiny</button>
                 </div>
               </div>
 
-              <button class="btn btn-primary btn-full" id="compressBtn" onclick="doCompress()">
+              <button class="btn btn-primary btn-full" id="compressBtn" type="button">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="10" y1="14" x2="21" y2="3"/><line x1="3" y1="21" x2="14" y2="10"/></svg>
                 Compress
               </button>
@@ -317,15 +319,15 @@
 
             <!-- Action row -->
             <div class="action-row" id="actionRow" hidden>
-              <button class="btn btn-success" id="downloadBtn" onclick="downloadResult()">
+              <button class="btn btn-success" id="downloadBtn" type="button">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                 Download
               </button>
-              <button class="btn btn-secondary" onclick="resetCompress()">
+              <button class="btn btn-secondary" id="resetCompressBtn" type="button">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.05"/></svg>
                 New Image
               </button>
-              <button class="btn btn-secondary" onclick="navigateTo('history')">
+              <button class="btn btn-secondary" id="viewHistoryBtn" type="button">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                 View History
               </button>
@@ -352,7 +354,7 @@
           <p class="page-sub">All your compression sessions, sorted by newest first</p>
         </div>
         <div class="page-hdr-actions">
-          <select class="ctrl-select ctrl-select-sm" id="historyFilter" onchange="loadHistory()">
+          <select class="ctrl-select ctrl-select-sm" id="historyFilter">
             <option value="">All algorithms</option>
             <option value="jpeg">JPEG</option>
             <option value="webp">WebP</option>
@@ -367,7 +369,7 @@
             <option value="deflate">Deflate</option>
             <option value="arithmetic">Arithmetic</option>
           </select>
-          <button class="btn btn-ghost btn-sm" onclick="clearAllHistory()">🗑 Clear All</button>
+          <button class="btn btn-ghost btn-sm" id="clearHistoryBtn" type="button">🗑 Clear All</button>
         </div>
       </div>
 
