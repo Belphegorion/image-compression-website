@@ -26,6 +26,20 @@ app.use(cors({ origin: '*', credentials: true }));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 
+// Content Security Policy: strict script-src to prevent eval and inline script injection
+app.use((req, res, next) => {
+  res.setHeader(
+    'Content-Security-Policy',
+    "script-src 'self' https://fonts.googleapis.com; " +
+    "style-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com 'unsafe-inline'; " +
+    "font-src 'self' https://fonts.gstatic.com; " +
+    "img-src 'self' data: blob:; " +
+    "connect-src 'self'; " +
+    "default-src 'self'"
+  );
+  next();
+});
+
 // Serve frontend static files
 app.use(express.static(path.join(__dirname, 'public')));
 
