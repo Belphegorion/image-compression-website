@@ -46,6 +46,11 @@ app.use(express.static(path.join(__dirname, 'public')));
 // Serve compressed file downloads
 app.use('/downloads', auth.authMiddleware, express.static(DOWNLOADS_DIR));
 
+// Favicon handler (prevent 404 noise)
+app.get('/favicon.ico', (req, res) => {
+  res.status(204).end();
+});
+
 // ── Multer ─────────────────────────────────────────────────────────────────
 
 const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif', 'image/bmp', 'image/tiff']);
