@@ -5,6 +5,7 @@ const cors     = require('cors');
 const multer   = require('multer');
 const path     = require('path');
 const fs       = require('fs');
+const os       = require('os');
 const { v4: uuidv4 } = require('uuid');
 
 const auth     = require('./backend/auth');
@@ -16,9 +17,15 @@ const PORT = process.env.PORT || 3000;
 
 // ── Directories ────────────────────────────────────────────────────────────
 
-const UPLOADS_DIR   = path.join(__dirname, 'data', 'uploads');
-const DOWNLOADS_DIR = path.join(__dirname, 'data', 'downloads');
-[UPLOADS_DIR, DOWNLOADS_DIR].forEach(d => fs.mkdirSync(d, { recursive: true }));
+const DEFAULT_DATA_DIR = process.env.DATA_DIR || (process.env.VERCEL ? path.join(os.tmpdir(), 'compress-compare-data') : path.join(__dirname, 'data'));
+const DATA_DIR = path.resolve(DEFAULT_DATA_DIR);
+const UPLOADS_DIR   = path.join(DATA_DIR, 'uploads');
+const DOWNLOADS_DIR = path.join(DATA_DIR, 'downloads');
+[DATA_DIR, UPLOADS_DIR, DOWNLOADS_DIR].forEach(d => {
+  if (!fs.existsSync(d)) {
+    fs.mkdirSync(d, { recursive: true });
+  }
+});
 
 // ── Middleware ─────────────────────────────────────────────────────────────
 
