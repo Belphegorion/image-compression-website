@@ -44,16 +44,26 @@ async function apiFetch(path, opts = {}) {
   if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
   if (opts.body instanceof FormData) delete headers['Content-Type'];
 
-  const res = await fetch(API + path, { ...opts, headers });
-  const data = res.headers.get('content-type')?.includes('application/json')
-    ? await res.json()
-    : await res.text();
+  const url = API + path;
+  try {
+    const res = await fetch(url, { ...opts, headers });
+    const data = res.headers.get('content-type')?.includes('application/json')
+      ? await res.json()
+      : await res.text();
 
-  if (!res.ok) {
-    const msg = (typeof data === 'object' ? data.error : data) || `HTTP ${res.status}`;
-    throw Object.assign(new Error(msg), { status: res.status });
+    if (!res.ok) {
+      const msg = (typeof data === 'object' ? data.error : data) || `HTTP ${res.status}`;
+      const err = Object.assign(new Error(msg), { status: res.status });
+      console.error(`API Error [${res.status}] ${path}:`, msg);
+      throw err;
+    }
+    return data;
+  } catch (err) {
+    if (err.status) throw err;
+    // Network error or other fetch error
+    console.error(`Network Error: ${path}`, err);
+    throw Object.assign(new Error(`Connection failed: ${err.message}`), { status: 0, originalError: err });
   }
-  return data;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -69,8 +79,13 @@ window.addEventListener('DOMContentLoaded', async () => {
       const user = await apiFetch('/auth/me');
       setUser(user);
       showApp();
-      loadAlgorithmInfo();
-    } catch (_) {
+      try {
+        await loadAlgorithmInfo();
+      } catch (algoErr) {
+        console.error('Failed to load algorithm info:', algoErr);
+      }
+    } catch (err) {
+      console.error('Token verification failed:', err);
       clearToken();
       showAuth();
     }
@@ -136,10 +151,15 @@ async function handleLogin(e) {
     saveToken(data.token);
     setUser(data.user);
     showApp();
-    loadAlgorithmInfo();
+    try {
+      await loadAlgorithmInfo();
+    } catch (algoErr) {
+      console.error('Failed to load algorithm info:', algoErr);
+    }
     showToast('Welcome back, ' + data.user.username + '!', 'success');
   } catch (err) {
-    errEl.textContent = err.message;
+    console.error('Login error:', err);
+    errEl.textContent = err.message || 'Login failed';
     errEl.hidden = false;
   } finally {
     setAuthBtnLoading(btn, false);
@@ -165,10 +185,15 @@ async function handleRegister(e) {
     saveToken(data.token);
     setUser(data.user);
     showApp();
-    loadAlgorithmInfo();
+    try {
+      await loadAlgorithmInfo();
+    } catch (algoErr) {
+      console.error('Failed to load algorithm info:', algoErr);
+    }
     showToast('Account created! Welcome, ' + data.user.username + '!', 'success');
   } catch (err) {
-    errEl.textContent = err.message;
+    console.error('Registration error:', err);
+    errEl.textContent = err.message || 'Registration failed';
     errEl.hidden = false;
   } finally {
     setAuthBtnLoading(btn, false);
@@ -777,7 +802,9 @@ async function loadAlgorithmInfo() {
         <p>${escHtml(a.description)}</p>
       </div>
     `).join('');
-  } catch (_) {}
+  } catch (err) {
+    console.warn('Algorithm info loading failed (non-critical):', err.message);
+  }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

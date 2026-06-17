@@ -88,10 +88,19 @@ function handleError(err, res) {
 // AUTH ROUTES
 // ═══════════════════════════════════════════════════════════════════════════
 
+// GET /api/health — simple health check
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
 // POST /api/auth/register
 app.post('/api/auth/register', async (req, res) => {
   try {
     const { username, email, password } = req.body;
+    if (!username || !email || !password) {
+      console.error('[AUTH] Register: Missing fields', { username: !!username, email: !!email, password: !!password });
+      return res.status(400).json({ error: 'All fields are required' });
+    }
     const result = await auth.register(username, email, password);
     res.status(201).json(result);
   } catch (err) {
@@ -103,6 +112,10 @@ app.post('/api/auth/register', async (req, res) => {
 app.post('/api/auth/login', async (req, res) => {
   try {
     const { username, email, password } = req.body;
+    if (!password) {
+      console.error('[AUTH] Login: Missing password');
+      return res.status(400).json({ error: 'Email/username and password are required' });
+    }
     const result = await auth.login(username || email, password);
     res.json(result);
   } catch (err) {

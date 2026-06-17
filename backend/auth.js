@@ -21,7 +21,7 @@ async function register(username, email, password) {
   if (!/^[a-zA-Z0-9_]+$/.test(username)) {
     throw Object.assign(new Error('Username can only contain letters, numbers, and underscores'), { status: 400 });
   }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.toLowerCase())) {
     throw Object.assign(new Error('Invalid email address'), { status: 400 });
   }
   if (password.length < 8) {
